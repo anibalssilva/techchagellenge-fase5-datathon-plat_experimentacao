@@ -1,0 +1,12 @@
+arm_id,behavioral_state,cluster,message,category,channel
+msg_horizonte_longo,anxiety,conservador_ansioso,Oscilações de curto prazo fazem parte. Vale lembrar qual era seu objetivo ao investir neste ativo?,reflexao_objetivo,push
+msg_revisao_prazo,anxiety,conservador_ansioso,Que tal revisar seu horizonte de tempo antes de tomar qualquer decisão?,reflexao_objetivo,in_app
+msg_volatilidade_normal,anxiety,conservador_reativo,Variações fazem parte do mercado. Seu plano original ainda faz sentido?,educacao_financeira,push
+msg_objetivo_original,loss_aversion,moderado_hesitante,Decisões funcionam melhor sem pressa. Quer revisar os pontos principais do seu plano?,reflexao_objetivo,in_app
+msg_o_que_mudou,loss_aversion,moderado_hesitante,O que mudou desde que você definiu sua estratégia para este ativo?,reflexao_objetivo,push
+msg_checar_risco,impulsivity,agressivo_impulsivo,Essa operação está acima do seu padrão. Quer revisar como ela se encaixa no seu plano de risco?,revisao_risco,in_app
+msg_diversificacao,impulsivity,agressivo_impulsivo,Vale checar como isso afeta a diversificação da sua carteira.,revisao_risco,push
+msg_resultados_repetem,overconfidence,super_agressivo_overconfidence,Resultados recentes nem sempre se repetem. Como está sua exposição ao risco hoje?,revisao_risco,push
+msg_exposicao_total,overconfidence,super_agressivo_overconfidence,Concentração elevada em um único ativo aumenta a volatilidade da carteira. Faz sentido para seu perfil?,revisao_risco,in_app
+msg_educativo_volatilidade,any,all,Conteúdo rápido: como volatilidade e tempo se relacionam para o investidor de longo prazo.,educacao_financeira,in_app
+msg_educativo_diversificacao,any,all,Sabia que diversificar entre classes de ativos pode reduzir o risco sem reduzir o retorno esperado?,educacao_financeira,push

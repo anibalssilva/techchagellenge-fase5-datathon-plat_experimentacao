@@ -1,0 +1,5 @@
+Algoritmo,Recompensa Total,Recompensa Média,Regret Acumulado,Taxa Braço Ótimo,Taxa de Exploração
+Baseline (Determinístico),704.0,0.352,200.08,0.0005,0.9995
+Epsilon-Greedy (ε=0.1),819.0,0.4095,88.28,0.6435,0.3565
+UCB1 (α=1.0),762.0,0.381,141.74,0.2615,0.7385
+Thompson Sampling,762.0,0.381,137.55,0.1635,0.8365

@@ -1,0 +1,76 @@
+# Ambiente
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+env/
+
+# Dados sensíveis e grandes (não versionar)
+data/kaggle/*.csv
+data/kaggle/*.parquet
+data/processed/*.parquet
+data/processed/*.csv
+# Manter apenas arquivos de schema/README nos dados
+!data/kaggle/README.md
+!data/processed/schema.json
+!data/synthetic_enrichment/schema.json
+!data/golden_set/evaluation_cases.jsonl
+
+# Modelos binários grandes
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.h5
+mlruns/
+mlartifacts/
+
+# Logs
+logs/
+*.log
+*.jsonl.bak
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Testes
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Mypy
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
+
+# Azure
+.azure/
+azure-deploy-output.json
+
+# Temporários
+tmp/
+temp/
+scratch/

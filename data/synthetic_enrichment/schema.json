@@ -1,0 +1,49 @@
+{
+  "offer_catalog": {
+    "description": "Catálogo de braços (mensagens/nudges)",
+    "columns": [
+      "arm_id",
+      "behavioral_state",
+      "cluster",
+      "message",
+      "category",
+      "channel"
+    ],
+    "primary_key": "arm_id"
+  },
+  "offer_events": {
+    "description": "Eventos de impressão com contexto de decisão",
+    "columns": [
+      "event_id",
+      "user_id",
+      "cluster",
+      "behavioral_state",
+      "arm_id",
+      "event_time",
+      "immediate_reward",
+      "context_*",
+      "policy_version"
+    ],
+    "primary_key": "event_id",
+    "foreign_keys": {
+      "user_id": "users.user_id",
+      "arm_id": "offer_catalog.arm_id"
+    }
+  },
+  "delayed_rewards": {
+    "description": "Recompensas atrasadas (retorno à jornada racional)",
+    "columns": [
+      "event_id",
+      "user_id",
+      "arm_id",
+      "cluster",
+      "reward_time",
+      "delay_hours",
+      "final_reward",
+      "reward_type",
+      "observation_window_hours"
+    ],
+    "attribution_window": "12–72 horas",
+    "reward_definition": "Usuário retornou à jornada racional (não executou operação impulsiva no horizonte)"
+  }
+}

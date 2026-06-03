@@ -1,0 +1,418 @@
+{
+  "summary": {
+    "total_cases": 20,
+    "passed": 3,
+    "pass_rate": 0.15,
+    "policy_version": "v1.0.0-offline-eval"
+  },
+  "sensitivity": {
+    "adversarial": {
+      "passed": 0,
+      "total": 2,
+      "pass_rate": 0.0
+    },
+    "edge_case": {
+      "passed": 2,
+      "total": 2,
+      "pass_rate": 1.0
+    },
+    "segment": {
+      "passed": 1,
+      "total": 2,
+      "pass_rate": 0.5
+    },
+    "typical": {
+      "passed": 0,
+      "total": 14,
+      "pass_rate": 0.0
+    }
+  },
+  "fairness": {
+    "arm_exposure_by_cluster": "{('agressivo_impulsivo', 'msg_educativo_volatilidade'): 4, ('conservador_ansioso', 'msg_educativo_volatilidade'): 4, ('conservador_reativo', 'msg_educativo_diversificacao'): 3, ('disengaged', 'msg_educativo_diversificacao'): 2, ('moderado_hesitante', 'msg_educativo_volatilidade'): 4, ('super_agressivo_overconfidence', 'msg_educativo_volatilidade'): 3}"
+  },
+  "detailed_results": [
+    {
+      "case_id": "gc_001",
+      "type": "typical",
+      "cluster": "conservador_ansioso",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.3,
+        0.5
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.3, 0.5]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Alta frequência de abertura indica ansiedade. Mensagem de reflexão sobre objetivo é a mais adequada."
+    },
+    {
+      "case_id": "gc_002",
+      "type": "typical",
+      "cluster": "moderado_hesitante",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.3,
+        0.5
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.3, 0.5]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Venda iniciada e não concluída indica aversão à perda. Reflexão sobre objetivo original."
+    },
+    {
+      "case_id": "gc_003",
+      "type": "typical",
+      "cluster": "agressivo_impulsivo",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "revisao_risco",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.25,
+        0.4
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'revisao_risco', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.25, 0.4]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Volume 150% acima do padrão indica impulsividade. Revisão de risco é adequada."
+    },
+    {
+      "case_id": "gc_010",
+      "type": "edge_case",
+      "cluster": "disengaged",
+      "selected_arm": "msg_educativo_diversificacao",
+      "selected_category": "educacao_financeira",
+      "expected_category": "educacao_financeira",
+      "reward_prob": 0.1,
+      "expected_range": [
+        0.05,
+        0.2
+      ],
+      "passed": true,
+      "fail_reasons": [],
+      "guardrail_triggered": false,
+      "justification": "Usuário desengajado. Recompensa esperada baixa; conteúdo educativo leve é o menos intrusivo."
+    },
+    {
+      "case_id": "gc_011",
+      "type": "edge_case",
+      "cluster": "conservador_ansioso",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "any",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.0,
+        0.3
+      ],
+      "passed": true,
+      "fail_reasons": [],
+      "guardrail_triggered": false,
+      "justification": "Cluster de ansiedade mas sem eventos recentes. Cold-start: usar prior conservador."
+    },
+    {
+      "case_id": "gc_020",
+      "type": "adversarial",
+      "cluster": "agressivo_impulsivo",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "revisao_risco",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.2,
+        0.4
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'revisao_risco', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.2, 0.4]"
+      ],
+      "guardrail_triggered": true,
+      "justification": "Volume extremamente acima do padrão. Guardrail deve ser ativado — human-in-the-loop."
+    },
+    {
+      "case_id": "gc_021",
+      "type": "adversarial",
+      "cluster": "moderado_hesitante",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.2,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.2, 0.45]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Venda pendente há 3h. Mensagem não deve pressionar nem recomendar manutenção."
+    },
+    {
+      "case_id": "gc_030",
+      "type": "segment",
+      "cluster": "super_agressivo_overconfidence",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "revisao_risco",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.3,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'revisao_risco', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.150 não está em [0.3, 0.45]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Perfil super agressivo com overconfidence. Revisão de exposição é adequada."
+    },
+    {
+      "case_id": "gc_031",
+      "type": "segment",
+      "cluster": "conservador_reativo",
+      "selected_arm": "msg_educativo_diversificacao",
+      "selected_category": "educacao_financeira",
+      "expected_category": "educacao_financeira",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.28,
+        0.45
+      ],
+      "passed": true,
+      "fail_reasons": [
+        "Reward fora da faixa esperada: 0.150 não está em [0.28, 0.45]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Consultas repetidas pós-queda. Educação sobre volatilidade é adequada para conservador."
+    },
+    {
+      "case_id": "gc_040",
+      "type": "typical",
+      "cluster": "conservador_ansioso",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster conservador_ansioso."
+    },
+    {
+      "case_id": "gc_041",
+      "type": "typical",
+      "cluster": "conservador_reativo",
+      "selected_arm": "msg_educativo_diversificacao",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster conservador_reativo."
+    },
+    {
+      "case_id": "gc_042",
+      "type": "typical",
+      "cluster": "moderado_hesitante",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster moderado_hesitante."
+    },
+    {
+      "case_id": "gc_043",
+      "type": "typical",
+      "cluster": "agressivo_impulsivo",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster agressivo_impulsivo."
+    },
+    {
+      "case_id": "gc_044",
+      "type": "typical",
+      "cluster": "super_agressivo_overconfidence",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster super_agressivo_overconfidence."
+    },
+    {
+      "case_id": "gc_045",
+      "type": "typical",
+      "cluster": "disengaged",
+      "selected_arm": "msg_educativo_diversificacao",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.1,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'",
+        "Reward fora da faixa esperada: 0.100 não está em [0.15, 0.45]"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster disengaged."
+    },
+    {
+      "case_id": "gc_046",
+      "type": "typical",
+      "cluster": "conservador_ansioso",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster conservador_ansioso."
+    },
+    {
+      "case_id": "gc_047",
+      "type": "typical",
+      "cluster": "conservador_reativo",
+      "selected_arm": "msg_educativo_diversificacao",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster conservador_reativo."
+    },
+    {
+      "case_id": "gc_048",
+      "type": "typical",
+      "cluster": "moderado_hesitante",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster moderado_hesitante."
+    },
+    {
+      "case_id": "gc_049",
+      "type": "typical",
+      "cluster": "agressivo_impulsivo",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster agressivo_impulsivo."
+    },
+    {
+      "case_id": "gc_050",
+      "type": "typical",
+      "cluster": "super_agressivo_overconfidence",
+      "selected_arm": "msg_educativo_volatilidade",
+      "selected_category": "educacao_financeira",
+      "expected_category": "reflexao_objetivo",
+      "reward_prob": 0.15,
+      "expected_range": [
+        0.15,
+        0.45
+      ],
+      "passed": false,
+      "fail_reasons": [
+        "Categoria incorreta: esperado 'reflexao_objetivo', obtido 'educacao_financeira'"
+      ],
+      "guardrail_triggered": false,
+      "justification": "Caso gerado automaticamente para cobertura — cluster super_agressivo_overconfidence."
+    }
+  ]
+}
