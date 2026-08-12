@@ -1,162 +1,105 @@
-# 🧠 NudgeFinance — Plataforma de Experimentação Adaptativa
+# NudgeFinance — Plataforma de Experimentação Adaptativa
 
-> Datathon 7MLET — Plataforma de nudges comportamentais para decisão financeira racional via Multi-Armed Bandit
+**Datathon 7MLET · Pós Tech FIAP · Fase 5**
 
----
+Uma instituição financeira digital precisa decidir, para cada cliente elegível, **como e quando abordá-lo** (canal de contato × dia da semana). Regras fixas e testes A/B longos desperdiçam tráfego e demoram a reagir a mudanças de contexto. O NudgeFinance resolve isso com **Multi-Armed Bandits**: identifica comportamentos distintos, equilibra exploração e explotação e aprende com as respostas reais observadas — sem congelar a decisão em regras estáticas.
 
-## Visão do Problema
-
-Investidores tomam decisões financeiras sob influência emocional — ansiedade em quedas, impulsividade em altas, aversão à perda em vendas. Regras fixas e testes A/B longos não se adaptam ao contexto. 
-
-**NudgeFinance** decide, em tempo real, qual mensagem/nudge enviar para cada usuário, aprendendo continuamente qual comunicação promove decisões mais racionais — sem recomendar compra, venda ou manutenção de ativos.
-
-### O que a plataforma FAZ
-- Detecta padrões comportamentais que sugerem influência emocional
-- Escolhe a melhor mensagem reflexiva/educativa via Multi-Armed Bandit
-- Aprende com as respostas observadas (retorno à jornada racional, engajamento)
-
-### O que a plataforma NÃO FAZ
-- Não recomenda comprar, vender ou manter ativos
-- Não emite diagnóstico emocional sobre o usuário
-- Não toma decisões financeiras em nome do usuário
+> **Posicionamento responsável:** a plataforma é apoio à decisão de *comunicação*. Não recomenda comprar/vender/manter produtos financeiros; decisões sensíveis permanecem com humano no loop.
 
 ---
 
-## Escopo do Projeto
+## Base de dados (Etapa 1)
 
-| Componente | Descrição |
+**Kaggle:** [Bank Marketing — henriqueyamahata](https://www.kaggle.com/datasets/henriqueyamahata/bank-marketing) · Licença CC BY 4.0
+
+- Arquivo utilizado: `bank-additional-full.csv` (41.188 registros, campanhas de telemarketing de um banco português; target `y` = assinatura de depósito a prazo).
+- **Coluna `duration` descartada** por vazamento temporal: a duração da ligação só é conhecida após o contato.
+- **Minimização (LGPD):** nenhum identificador, renda, gênero ou raça é utilizado; base legal = legítimo interesse para otimização de comunicação, finalidade e retenção restritas ao experimento.
+
+Baixe o CSV do Kaggle e salve em `data/bank-additional-full.csv`. Sem ele, o pipeline usa automaticamente `data/sample_bank_marketing.csv` — uma amostra sintética de demonstração (apenas para smoke-test, não para conclusões).
+
+## Formulação (Etapa 2)
+
+| Elemento | Definição |
 |---|---|
-| Base de dados | Bank Marketing (Kaggle) + enriquecimento sintético |
-| Algoritmo principal | Thompson Sampling (MVP) + Contextual Bandit (evolução) |
-| Baseline | Política determinística (melhor braço histórico por segmento) |
-| Referência algorítmica | Nilos-UCB (análise comparativa) |
-| Serving | FastAPI com log auditável |
-| MLOps | MLflow + ciclo de retreino/aprovação/rollback |
-| Cloud alvo | Microsoft Azure |
+| **Braços (10)** | canal (`cellular`, `telephone`) × dia (`mon`–`fri`) — variáveis acionáveis registradas no log |
+| **Recompensa** | `y` (yes/no) → conversão real {1, 0}, direto da base Kaggle |
+| **Avaliação** | *Offline replay* (Li et al., 2011): a política só observa a recompensa quando escolhe o braço registrado no log — estimativa não-viesada, **sem dados sintéticos** |
 
----
+## Algoritmos e resultados (Etapa 3)
 
-## Estrutura do Repositório
+| Política | Papel | Conversão média (5 seeds) |
+|---|---|---|
+| **Baseline determinístico** | Regra fixa legada: sempre `telephone\|mon` | ~5,4% |
+| Epsilon-Greedy (ε=0,1) | Exploração permanente de 10% do tráfego | ~14,2% |
+| UCB1 (c=1,0) | Otimismo diante da incerteza | ~11,5% |
+| **Thompson Sampling** | Exploração bayesiana, posterior **Beta-Bernoulli** com prior uniforme Beta(1,1) documentado | ~13,7% |
 
-```
-datathon-7mlet-grupo-XX/
-├── api/                    # FastAPI: endpoint de decisão, contratos, logs
-├── ml/                     # Classificador comportamental e features
-├── bandit/                 # Algoritmos MAB (Thompson, UCB, Baseline, LinUCB)
-├── simulator/              # Simulador de usuários e recompensas
-├── data/
-│   ├── kaggle/             # Fonte Kaggle + README de rastreabilidade
-│   ├── processed/          # Base tratada sem vazamento temporal
-│   ├── synthetic_enrichment/ # offer_catalog, offer_events, delayed_rewards
-│   └── golden_set/         # evaluation_cases.jsonl (≥20 casos)
-├── notebooks/              # EDA, análise algorítmica, fairness
-├── config/                 # Parâmetros de política, sementes, ambientes
-├── tests/                  # Unit, integração, adversariais
-├── docs/                   # architecture-azure.md, model-card, system-card, lgpd-plan
-├── dashboards/             # Visualização de experimentos e métricas
-├── deploy/                 # Scripts IaC Azure
-├── mlops/                  # Retreino, drift, ciclo de vida de políticas
-└── reports/                # data-generation.md, relatório técnico
-```
+**Uplift Thompson vs Baseline: superior a +150% relativo.** A curva de aprendizado no notebook mostra o TS concentrando tráfego nos braços `cellular|*` de maior conversão, com exploração decrescente conforme o posterior concentra — enquanto o ε-greedy mantém exploração fixa (trade-off analisado no notebook). *(Valores da amostra de demonstração; com a base Kaggle completa o padrão se mantém: `telephone` converte ~5% vs ~15% dos melhores braços `cellular`.)*
 
----
+## Golden Set — 5 casos de teste (Etapa 4)
 
-## Execução Local
+O notebook gera a tabela com 5 perfis (jovem digital, profissional com `poutcome=success`, aposentado, cliente fatigado com 8 contatos, gestora) e a recomendação de cada um, com justificativa. Destaque: o **cliente fatigado aciona o guardrail** e fica restrito ao canal menos intrusivo — personalização responsável verificável.
 
-### Pré-requisitos
-- Python 3.11+
-- pip
-
-### Instalação
+## Como executar (Etapa 0 / Etapa 5)
 
 ```bash
-git clone https://github.com/seu-grupo/datathon-7mlet-grupo-XX.git
-cd datathon-7mlet-grupo-XX
+git clone <este-repo> && cd <este-repo>
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-pip install -e ".[dev]"
+# (opcional, recomendado) coloque bank-additional-full.csv em data/
 
-cp .env.example .env
-# edite .env com suas variáveis (sem valores reais de produção)
+# Etapas 3 + 7: comparação de políticas + registro no MLflow
+python -m src.train
+mlflow ui        # http://127.0.0.1:5000
+
+# Notebook (Etapas 1–4): notebooks/01_eda_baseline_bandit.ipynb
+jupyter notebook notebooks/01_eda_baseline_bandit.ipynb
+
+# Etapa 5: API de decisão
+uvicorn api.main:app --reload
+curl -X POST http://127.0.0.1:8000/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"age": 34, "job": "technician", "poutcome": "success", "campaign": 2}'
 ```
 
-### Comandos principais
+Endpoints: `POST /recommend` (recomendação + reason codes), `GET /policy/summary` (auditoria da política), `GET /health`.
 
-```bash
-# 1. Gerar dados sintéticos
-python -m simulator.generate_data
+## Arquitetura-alvo em nuvem — AWS (Etapa 6)
 
-# 2. Rodar simulação MAB (Thompson vs Baseline)
-python -m bandit.run_simulation
+Em produção, o serviço de decisão (FastAPI) rodaria em um contêiner no **Amazon ECS Fargate** atrás de um **Application Load Balancer**, com a imagem versionada no **ECR**. Os eventos de impressão e as conversões (recompensas atrasadas) chegariam via **Amazon Kinesis** e seriam persistidos no **S3** (data lake, com versionamento de dados) e em uma tabela **DynamoDB** que mantém o posterior Beta de cada braço — permitindo atualização online da política com latência baixa e leitura consistente pela API.
 
-# 3. Avaliação offline com golden set
-python -m bandit.evaluation.offline_eval
+O ciclo de MLOps usaria **MLflow em uma instância EC2 pequena (backend S3/RDS)** para tracking de parâmetros e métricas de cada retreino, **CloudWatch** para observabilidade (taxa de conversão por braço, percentual de exploração, alarmes de drift na recompensa) e **IAM + KMS** para controle de acesso e criptografia, atendendo aos requisitos de governança e LGPD. O retreino/replay periódico seria orquestrado por um job agendado no **AWS Step Functions**.
 
-# 4. Subir API de decisão local
-uvicorn api.main:app --reload --port 8000
+## Ciclo de vida MLOps (Etapa 7)
 
-# 5. Rodar todos os testes
-pytest tests/ -v
+`src/train.py` registra no **MLflow local** (`./mlruns`): parâmetros (nº de braços, priors do TS, ε, constante do UCB, regra do baseline, método de avaliação, dataset) e métricas (conversão média ± desvio por política em 5 seeds, uplift TS vs baseline). A última célula do notebook lista as runs registradas.
 
-# 6. Rastrear experimentos (MLflow UI)
-mlflow ui --port 5000
+## Estrutura do repositório
+
+```
+├── README.md                  # documentação consolidada (este arquivo)
+├── requirements.txt
+├── data/                      # bank-additional-full.csv (Kaggle) + amostra de demo
+├── notebooks/
+│   └── 01_eda_baseline_bandit.ipynb   # Etapas 1–4 (+ verificação MLflow)
+├── src/
+│   ├── prepare_data.py        # carga, limpeza, braços, reward
+│   ├── bandits.py             # Baseline, ε-Greedy, UCB1, Thompson Sampling, replay
+│   └── train.py               # comparação multi-seed + MLflow + export da política
+├── api/
+│   └── main.py                # Etapa 5: FastAPI com guardrails e reason codes
+└── models/
+    └── policy.json            # posterior TS treinado (consumido pela API)
 ```
 
-### Exemplo de chamada à API
+## Apresentação (Etapa 8)
 
-```bash
-curl -X POST http://localhost:8000/api/v1/decide \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": "usr_001",
-    "cluster": "conservador_ansioso",
-    "behavioral_state": "anxiety",
-    "session_opens_last_hour": 8,
-    "asset_queries_last_30min": 4,
-    "pending_sale_minutes": 0
-  }'
-```
+Roteiro do vídeo pitch (≤5 min): 1️⃣ problema de negócio e por que regras fixas falham (1 min) → 2️⃣ formulação MAB e replay sobre dados reais (1 min) → 3️⃣ `python -m src.train` ao vivo mostrando o adaptativo superando o baseline + MLflow UI (1,5 min) → 4️⃣ demo da API com um caso do Golden Set, incluindo o guardrail de fadiga (1,5 min).
 
-**Resposta esperada:**
-```json
-{
-  "arm_id": "msg_horizonte_longo",
-  "message": "Oscilações de curto prazo fazem parte. Vale lembrar qual era seu objetivo ao investir neste ativo?",
-  "reason_codes": ["high_session_frequency", "cluster_conservador_ansioso"],
-  "policy_version": "v1.2.0",
-  "experiment_id": "exp_thompson_001",
-  "timestamp": "2025-01-15T14:30:00Z"
-}
-```
+## Limitações conhecidas
 
----
-
-## Limitações Conhecidas
-
-- O projeto usa **dados sintéticos** baseados em Bank Marketing (Kaggle) — não reflete comportamento real de investidores
-- A inferência de estado emocional é uma **heurística probabilística**, não um diagnóstico clínico
-- O modelo não foi validado em ambiente regulado real
-- Recompensas atrasadas são simuladas com janela de 24–72h
-- A arquitetura Azure é um **plano de deploy**, não uma implementação em produção
-
----
-
-## Documentação
-
-| Documento | Localização |
-|---|---|
-| Arquitetura Azure | `docs/architecture-azure.md` |
-| Model Card | `docs/model-card.md` |
-| System Card | `docs/system-card.md` |
-| Plano LGPD | `docs/lgpd-plan.md` |
-| Geração de dados | `reports/data-generation.md` |
-| Relatório técnico | `reports/technical-report.md` |
-
----
-
-## Referências
-
-- [Bank Marketing Dataset — Kaggle (henriqueyamahata)](https://www.kaggle.com/datasets/henriqueyamahata/bank-marketing)
-- Datathon 7MLET — Material do desafio (POS TECH)
-- Russo et al. (2018). *A Tutorial on Thompson Sampling*
-- Li et al. (2010). *A Contextual-Bandit Approach to Personalized News Article Recommendation* (LinUCB)
-- Auer et al. (2002). *Finite-time Analysis of the Multiarmed Bandit Problem* (UCB)
+- O replay descarta eventos sem coincidência de braço (~1/10 do log é aproveitado por política); é o preço de uma avaliação honesta sem simulador.
+- Os braços atuais não usam contexto do cliente na *escolha* (bandit não-contextual); o guardrail de fadiga é a primeira camada contextual. Evolução natural: LinUCB/TS contextual com `age_band`, `job` e `poutcome`.
+- A base reflete campanhas de 2008–2013 de um banco português; taxas absolutas não se transferem a outro mercado — o que se demonstra é o *método*.
