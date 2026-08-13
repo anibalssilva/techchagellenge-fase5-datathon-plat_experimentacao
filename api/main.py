@@ -18,14 +18,12 @@ sensíveis com humano no loop.
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-POLICY_PATH = Path(__file__).resolve().parents[1] / "models" / "policy.json"
+from src.decision import POLICY_PATH, PolicyUnavailable
+from src.decision import load_policy as _load_policy
+from src.decision import recommend as _recommend
 
 app = FastAPI(
     title="NudgeFinance Decision API",
@@ -44,12 +42,10 @@ class Client(BaseModel):
 
 
 def load_policy() -> dict:
-    if not POLICY_PATH.exists():
-        raise HTTPException(
-            status_code=503,
-            detail="Política não treinada. Execute `python -m src.train` antes.",
-        )
-    return json.loads(POLICY_PATH.read_text())
+    try:
+        return _load_policy()
+    except PolicyUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/health")
@@ -74,38 +70,6 @@ def policy_summary():
 
 @app.post("/recommend")
 def recommend(client: Client):
-    p = load_policy()
-    alphas = np.array(p["alphas"])
-    betas = np.array(p["betas"])
-    # Serving em modo explotação: média do posterior (determinístico e
-    # auditável). Em produção online, a amostragem Thompson substituiria esta
-    # linha para manter exploração contínua.
-    samples = alphas / (alphas + betas)
-
-    # Guardrail simples: fadiga de contato — muitos contatos na campanha atual
-    # rebaixa a recomendação para o canal menos intrusivo disponível.
-    reason_codes = []
-    if client.campaign >= 6:
-        cellular_idx = [i for i, n in enumerate(p["arm_names"]) if n.startswith("cellular")]
-        samples_masked = np.full_like(samples, -np.inf)
-        samples_masked[cellular_idx] = samples[cellular_idx]
-        samples = samples_masked
-        reason_codes.append("GUARDRAIL_FADIGA_CONTATO: restrito a canal cellular")
-
-    arm = int(np.argmax(samples))
-    channel, day = p["arm_names"][arm].split("|")
-
-    reason_codes.append(
-        f"TS_POSTERIOR: Beta({alphas[arm]:.0f},{betas[arm]:.0f}) — "
-        f"conv. estimada {p['estimated_means'][arm]:.2%}"
+    return _recommend(
+        load_policy(), campaign=client.campaign, poutcome=client.poutcome
     )
-    if client.poutcome == "success":
-        reason_codes.append("CONTEXTO: sucesso em campanha anterior (propensão elevada)")
-
-    return {
-        "recommended_arm": p["arm_names"][arm],
-        "channel": channel,
-        "day_of_week": day,
-        "reason_codes": reason_codes,
-        "disclaimer": "Apoio à decisão de comunicação; não constitui recomendação de investimento.",
-    }

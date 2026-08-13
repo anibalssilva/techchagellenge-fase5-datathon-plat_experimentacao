@@ -1,10 +1,22 @@
 services:
+  # API de decisão (Etapa 5) — serve a política treinada.
   - type: web
     name: nudgefinance-api
     runtime: python
-    pythonVersion: 3.11
+    pythonVersion: "3.11"
     buildCommand: pip install -e . && python -m src.train
     startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: true
+
+  # Plataforma de experimentação para o usuário final.
+  - type: web
+    name: nudgefinance-app
+    runtime: python
+    pythonVersion: "3.11"
+    buildCommand: pip install -e ".[app]" && python -m src.train
+    startCommand: streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0
     envVars:
       - key: PYTHONUNBUFFERED
         value: true

@@ -1,0 +1,13 @@
+# Tema fixo em claro: a paleta dos gráficos (azul #2a78d6 / laranja #eb6834)
+# foi validada contra a superfície clara #fcfcfb — banda de luminosidade,
+# piso de croma, separação para daltonismo e contraste. Deixar o tema seguir
+# o sistema faria os gráficos renderizarem sobre uma superfície para a qual
+# a paleta não foi verificada.
+[theme]
+base = "light"
+backgroundColor = "#fcfcfb"
+secondaryBackgroundColor = "#f0efec"
+textColor = "#0b0b0b"
+
+[server]
+headless = true
