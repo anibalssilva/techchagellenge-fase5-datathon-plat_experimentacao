@@ -95,16 +95,23 @@ def run(seed: int = 42, epsilon: float = 0.1, ucb_c: float = 1.0,
           f"({uplift / max(results['baseline']['conversion_rate'], 1e-9):+.1%} relativo)")
 
     # ----- Etapa 7: tracking MLflow -----
+    # O tracking é observabilidade, não pré-requisito da política: versões
+    # recentes do MLflow recusam o backend de arquivos (./mlruns) e o ambiente
+    # de deploy é efêmero, então uma falha aqui não pode derrubar o treino.
     if MLFLOW_OK:
-        mlflow.set_tracking_uri("file:" + str(Path(__file__).resolve().parents[1] / "mlruns"))
-        mlflow.set_experiment("nudgefinance-datathon")
-        with mlflow.start_run(run_name="replay_comparison"):
-            mlflow.log_params(params)
-            for name, res in results.items():
-                mlflow.log_metric(f"{name}_conversion_rate", res["conversion_rate"])
-                mlflow.log_metric(f"{name}_matched_events", res["matched_events"])
-            mlflow.log_metric("uplift_ts_vs_baseline", uplift)
-        print("Métricas registradas no MLflow (./mlruns). Rode `mlflow ui` para ver.")
+        try:
+            mlflow.set_tracking_uri("file:" + str(Path(__file__).resolve().parents[1] / "mlruns"))
+            mlflow.set_experiment("nudgefinance-datathon")
+            with mlflow.start_run(run_name="replay_comparison"):
+                mlflow.log_params(params)
+                for name, res in results.items():
+                    mlflow.log_metric(f"{name}_conversion_rate", res["conversion_rate"])
+                    mlflow.log_metric(f"{name}_matched_events", res["matched_events"])
+                mlflow.log_metric("uplift_ts_vs_baseline", uplift)
+            print("Métricas registradas no MLflow (./mlruns). Rode `mlflow ui` para ver.")
+        except Exception as exc:  # noqa: BLE001 — tracking é best-effort
+            print(f"[aviso] MLflow indisponível ({exc.__class__.__name__}: {exc}) — "
+                  "métricas não registradas; treino segue normalmente.")
     else:
         print("[aviso] mlflow não instalado — métricas não registradas.")
 
