@@ -49,7 +49,58 @@ def load_policies(path: Path | None = None) -> dict:
 
 
 def available_policies(bundle: dict) -> list[str]:
-    return list(bundle["policies"])
+    """Todas as políticas servíveis: segmentadas + contextuais."""
+    return list(bundle["policies"]) + list(bundle.get("contextual_policies", {}))
+
+
+def is_contextual(bundle: dict, policy: str) -> bool:
+    return policy in bundle.get("contextual_policies", {})
+
+
+def _recommend_contextual(bundle: dict, policy: str, perfil: dict) -> dict:
+    """Decisão de uma política contextual.
+
+    O braço vem de theta_a . x, onde x é o vetor com TODAS as variáveis do
+    cliente. Diferente da política segmentada, não há célula: combinações nunca
+    observadas no log são cobertas por generalização dos pesos.
+    """
+    from src.features import encode
+
+    snap = bundle["contextual_policies"][policy]
+    theta = np.asarray(snap["theta"], dtype=float)
+    x = encode(**perfil)
+    scores = np.clip(theta @ x, 0.0, 1.0)
+
+    arm = int(np.argmax(scores))
+    nome = snap["arm_names"][arm]
+    canal, dia = nome.split("|")
+
+    # Features ativas de maior peso — a explicação da escolha contextual.
+    nomes = bundle.get("feature_names", [])
+    contribs = theta[arm] * x
+    ativos = [(nomes[i] if i < len(nomes) else f"f{i}", contribs[i])
+              for i in np.argsort(-np.abs(contribs))[:3] if x[i] != 0]
+
+    reason_codes = [f"CONTEXTO_COMPLETO: {len(x)} features do cliente"]
+    if ativos:
+        detalhe = ", ".join(f"{n} ({c:+.3f})" for n, c in ativos)
+        reason_codes.append(f"PESOS_DOMINANTES: {detalhe}")
+    reason_codes.append(
+        f"PREDICAO: {nome} com conversão estimada {scores[arm]:.2%}"
+    )
+    return {
+        "policy": policy,
+        "segment_requested": "—",
+        "segment_effective": "modelo contextual (sem célula)",
+        "action": "contact",
+        "recommended_arm": nome,
+        "channel": canal,
+        "day_of_week": dia,
+        "estimated_conversion": round(float(scores[arm]), 4),
+        "guardrail_triggered": False,
+        "reason_codes": reason_codes,
+        "disclaimer": DISCLAIMER,
+    }
 
 
 def _segment_snapshot(bundle: dict, policy: str, seg_key: str) -> tuple[str, dict]:
@@ -80,13 +131,57 @@ def _score(snapshot: dict) -> np.ndarray:
     return np.asarray(snapshot["estimated_means"], dtype=float)
 
 
+def _suprimir(policy: str, chave: str, campaign: int) -> dict:
+    """Resposta do guardrail de fadiga.
+
+    Suprime o contato em vez de trocar o canal: trocar seria inócuo, já que o
+    celular domina o ranking em todos os segmentos e mascarar o telefone nunca
+    mudaria o argmax — o reason code apareceria sem que a decisão mudasse.
+    """
+    return {
+        "policy": policy,
+        "segment_requested": chave,
+        "segment_effective": chave,
+        "action": "suppress",
+        "recommended_arm": None,
+        "channel": None,
+        "day_of_week": None,
+        "estimated_conversion": None,
+        "guardrail_triggered": True,
+        "reason_codes": [
+            f"GUARDRAIL_FADIGA: {campaign} contatos nesta campanha — conversão "
+            f"esperada abaixo de metade da taxa global; contato suprimido"
+        ],
+        "disclaimer": DISCLAIMER,
+    }
+
+
 def recommend(bundle: dict, *, age: int, poutcome: str = "nonexistent",
-              campaign: int = 1, policy: str = DEFAULT_POLICY) -> dict:
-    """Recomenda canal × dia para um cliente, sob uma política escolhida."""
-    if policy not in bundle["policies"]:
+              campaign: int = 1, job: str = "unknown", marital: str = "unknown",
+              education: str = "unknown", previous: int = 0, pdays: int = 999,
+              policy: str = DEFAULT_POLICY) -> dict:
+    """Recomenda canal × dia para um cliente, sob uma política escolhida.
+
+    Políticas segmentadas usam idade, poutcome e fadiga (a chave do segmento);
+    políticas contextuais usam adicionalmente profissão, estado civil,
+    escolaridade e histórico de contatos.
+    """
+    if policy not in available_policies(bundle):
         raise KeyError(
             f"Política '{policy}' não existe. Disponíveis: {available_policies(bundle)}"
         )
+
+    perfil_completo = dict(age=age, job=job, marital=marital, education=education,
+                           poutcome=poutcome, campaign=campaign,
+                           previous=previous, pdays=pdays)
+
+    # O guardrail antecede a escolha do braço em qualquer família de política:
+    # é decisão de *se* abordar, não de *como*.
+    if campaign >= FATIGUE_SUPPRESS_THRESHOLD:
+        return _suprimir(policy, segment_key(age, poutcome, campaign), campaign)
+
+    if is_contextual(bundle, policy):
+        return _recommend_contextual(bundle, policy, perfil_completo)
 
     chave = segment_key(age, poutcome, campaign)
     efetivo, snap = _segment_snapshot(bundle, policy, chave)
@@ -99,29 +194,6 @@ def recommend(bundle: dict, *, age: int, poutcome: str = "nonexistent",
         )
     else:
         reason_codes.append(f"SEGMENTO: {efetivo}")
-
-    # ── Guardrail de fadiga: suprime o contato, não troca o canal ──
-    # Trocar de canal seria inócuo (celular domina o ranking em todos os
-    # segmentos, então mascarar telefone nunca muda o argmax). Suprimir é a
-    # ação que corresponde ao que "fadiga" significa.
-    if campaign >= FATIGUE_SUPPRESS_THRESHOLD:
-        reason_codes.append(
-            f"GUARDRAIL_FADIGA: {campaign} contatos nesta campanha — conversão "
-            f"esperada abaixo de metade da taxa global; contato suprimido"
-        )
-        return {
-            "policy": policy,
-            "segment_requested": chave,
-            "segment_effective": efetivo,
-            "action": "suppress",
-            "recommended_arm": None,
-            "channel": None,
-            "day_of_week": None,
-            "estimated_conversion": None,
-            "guardrail_triggered": True,
-            "reason_codes": reason_codes,
-            "disclaimer": DISCLAIMER,
-        }
 
     scores = _score(snap)
     arm = int(np.argmax(scores))
@@ -155,18 +227,22 @@ def recommend(bundle: dict, *, age: int, poutcome: str = "nonexistent",
     }
 
 
-def compare(bundle: dict, *, age: int, poutcome: str = "nonexistent",
-            campaign: int = 1) -> dict:
+def compare(bundle: dict, **perfil) -> dict:
     """Decisão de TODAS as políticas para o mesmo cliente, lado a lado.
 
     É o núcleo da plataforma de experimentação: expõe onde as políticas
     divergem para um mesmo perfil, tornando o trade-off entre exploração e
-    explotação observável em vez de abstrato.
+    explotação observável em vez de abstrato. Inclui as duas famílias — as
+    segmentadas, que decidem por célula, e as contextuais, que decidem por
+    vetor de features com todas as variáveis do cliente.
     """
     saida = {
-        p: recommend(bundle, age=age, poutcome=poutcome, campaign=campaign, policy=p)
+        p: recommend(bundle, policy=p, **perfil)
         for p in available_policies(bundle)
     }
+    age = perfil["age"]
+    poutcome = perfil.get("poutcome", "nonexistent")
+    campaign = perfil.get("campaign", 1)
 
     # Baseline entra na comparação como a regra fixa legada, sem personalização.
     regra = bundle["baseline"]["fixed_arm"]

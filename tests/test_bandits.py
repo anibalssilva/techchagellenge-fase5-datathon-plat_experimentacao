@@ -5,8 +5,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from src.bandits import (UCB1, Baseline, EpsilonGreedy, SegmentedBandit,
+from src.bandits import (UCB1, Baseline, EpsilonGreedy, LinearThompsonSampling,
+                         LinUCB, SegmentedBandit,
                          ThompsonSampling, replay_evaluation,
+                         replay_evaluation_contextual,
                          replay_evaluation_segmented)
 
 N_ARMS = 4
@@ -112,3 +114,60 @@ class TestReplay:
         assert r["matched_events"] == 50           # só os eventos do braço 1
         assert fixo.counts[1] == 50
         assert fixo.counts.sum() == 50             # nenhum outro braço atualizado
+
+
+class TestContextual:
+    """Bandits contextuais: usam TODAS as variáveis como vetor de features."""
+
+    def _log_contextual(self, n=20_000, seed=0):
+        """Log onde o braço ótimo DEPENDE do contexto: com x[1]=1 o braço 1 é o
+        melhor; caso contrário, o braço 0. Uma política não-contextual não tem
+        como acertar os dois."""
+        rng = np.random.default_rng(seed)
+        x1 = rng.integers(0, 2, n).astype(float)
+        X = np.column_stack([np.ones(n), x1])
+        arms = rng.integers(0, 2, n)
+        p = np.where((arms == 1) == (x1 == 1), 0.45, 0.05)
+        rewards = (rng.random(n) < p).astype(int)
+        return X, arms, rewards
+
+    @pytest.mark.parametrize("cls,kw", [
+        (LinUCB, {"alpha": 0.1, "lambda_": 1.0}),
+        (LinearThompsonSampling, {"v": 0.05, "lambda_": 1.0}),
+    ])
+    def test_aprende_politica_dependente_do_contexto(self, cls, kw):
+        X, arms, rewards = self._log_contextual()
+        p = cls(2, dim=2, seed=42, **kw)
+        replay_evaluation_contextual(p, X, arms, rewards)
+        # Contexto x1=0 -> braço 0 ; x1=1 -> braço 1
+        assert p.select_arm(np.array([1.0, 0.0])) == 0
+        assert p.select_arm(np.array([1.0, 1.0])) == 1
+
+    def test_supera_politica_nao_contextual_quando_o_otimo_varia(self):
+        """É a razão de existir do contextual: se o melhor braço muda com o
+        cliente, uma política única não consegue acompanhar."""
+        X, arms, rewards = self._log_contextual()
+        ctx = LinUCB(2, dim=2, alpha=0.1, seed=42)
+        r_ctx = replay_evaluation_contextual(ctx, X, arms, rewards)
+        plano = ThompsonSampling(2, seed=42)
+        r_plano = replay_evaluation(plano, arms, rewards)
+        assert r_ctx["conversion_rate"] > r_plano["conversion_rate"]
+
+    def test_sherman_morrison_mantem_a_inversa_correta(self):
+        """A inversa é atualizada incrementalmente; se divergir da inversa
+        exata, todas as decisões ficam erradas de forma silenciosa."""
+        p = LinUCB(1, dim=3, lambda_=2.0, seed=0)
+        rng = np.random.default_rng(1)
+        A = 2.0 * np.eye(3)
+        for _ in range(50):
+            x = rng.normal(size=3)
+            p.update(0, x, 1.0)
+            A += np.outer(x, x)
+        assert np.allclose(p.A_inv[0], np.linalg.inv(A), atol=1e-8)
+
+    def test_snapshot_serializavel_com_theta(self):
+        import json
+        p = LinUCB(3, dim=4, seed=0)
+        p.update(0, np.ones(4), 1.0)
+        snap = json.loads(json.dumps(p.snapshot()))
+        assert len(snap["theta"]) == 3 and len(snap["theta"][0]) == 4

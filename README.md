@@ -27,7 +27,8 @@ Uma instituição financeira digital precisa decidir, para cada cliente elegíve
 ├── src/
 │   ├── prepare_data.py        # carga, limpeza, braços, reward
 │   ├── segments.py            # segmentação por features reais + fallback
-│   ├── bandits.py             # baseline, ε-greedy, UCB1, TS, replay
+│   ├── features.py            # vetor de contexto (todas as variáveis)
+│   ├── bandits.py             # baseline, ε-greedy, UCB1, TS, LinUCB, TS contextual
 │   ├── decision.py            # núcleo de decisão (API e interface partilham)
 │   └── train.py               # treino multi-seed + MLflow + export
 ├── api/main.py                # Etapa 5: FastAPI
@@ -114,16 +115,38 @@ A correção: o prior de cada segmento passa a ser o **posterior global**, com f
 
 Resultados por offline replay, **5 seeds**, sobre os 41.188 registros reais:
 
-| Política | Papel | Conversão média | vs. regra fixa |
-|---|---|---|---|
-| **Thompson Sampling** | Exploração bayesiana, posterior Beta-Bernoulli | **0,1524 ± 0,0036** | **+226,3%** |
-| Epsilon-Greedy (ε=0,1) | Exploração fixa de 10% do tráfego | 0,1290 ± 0,0025 | +176,2% |
-| UCB1 (c=1,0) | Otimismo diante da incerteza | 0,0926 ± 0,0040 | +98,3% |
-| Baseline | Regra fixa `telephone\|mon` | 0,0467 ± 0,0000 | — |
+| Política | Família | Variáveis usadas | Conversão média | vs. regra fixa |
+|---|---|---|---|---|
+| **Thompson Sampling** | segmentada | idade, poutcome, fadiga | **0,1524 ± 0,0036** | **+226,3%** |
+| Thompson contextual | contextual | **todas** (30 features) | 0,1445 ± 0,0041 | +209,4% |
+| LinUCB | contextual | **todas** (30 features) | 0,1441 ± 0,0070 | +208,6% |
+| Epsilon-Greedy (ε=0,1) | global | nenhuma | 0,1290 ± 0,0025 | +176,2% |
+| UCB1 (c=1,0) | global | nenhuma | 0,0926 ± 0,0040 | +98,3% |
+| Baseline | regra fixa | nenhuma | 0,0467 ± 0,0000 | — |
 
-**O Thompson Sampling supera a regra fixa em +226,3% relativo** (+10,57 pontos percentuais de conversão).
+**O Thompson Sampling segmentado supera a regra fixa em +226,3% relativo** (+10,57 pontos percentuais).
 
-O TS lidera porque sua exploração *decai sozinha* conforme o posterior concentra, enquanto o ε-greedy mantém 10% de exploração aleatória para sempre — mesmo quando já tem certeza. O UCB1 fica atrás por ser sensível à escala da recompensa em taxas baixas.
+O TS lidera entre as políticas tabulares porque sua exploração *decai sozinha* conforme o posterior concentra, enquanto o ε-greedy mantém 10% de exploração aleatória para sempre — mesmo quando já tem certeza. O UCB1 fica atrás por ser sensível à escala da recompensa em taxas baixas.
+
+### As duas famílias, e por que ambas estão no projeto
+
+**Segmentada** — um posterior Beta por célula (idade × poutcome × fadiga). Interpretável caso a caso: dá para abrir o posterior de um segmento e auditar a decisão. Custo: só usa três variáveis, porque cruzar todas produziria 13.824 células.
+
+**Contextual** (LinUCB, Thompson contextual) — regressão ridge por braço sobre um vetor de **30 features** com todas as variáveis: idade, profissão, estado civil, escolaridade, `poutcome`, `campaign`, `previous`, `pdays`. Não há célula, então combinações nunca observadas são cobertas por generalização — e a profissão passa a agir na decisão. Custo: 300 parâmetros (30 × 10 braços) para ~4.100 eventos casados, e o modelo linear é uma aproximação de uma resposta que não é linear.
+
+As contextuais ficam ~0,008 abaixo da segmentada, cerca de 1–2 desvios. **Empate técnico**, e a explicação é volume de dados, não superioridade conceitual: com este log, a segmentação com shrinkage extrai mais sinal por parâmetro. Com mais tráfego, a expectativa se inverte.
+
+### Por que a avaliação offline favorece quem explora menos
+
+Na varredura de hiperparâmetros das contextuais, o padrão foi monotônico:
+
+| LinUCB | α=0,05 | α=0,2 | α=0,5 | α=1,0 |
+|---|---|---|---|---|
+| conversão | **0,1512** | 0,1350 | 0,1159 | 0,1050 |
+
+Menos exploração, melhor métrica — sempre. Isso **não é propriedade do algoritmo**: é viés do replay. Explorar significa escolher braços que não coincidem com o log, e a estimativa só usa os eventos coincidentes. A avaliação offline, por construção, cobra o custo da exploração e não credita o benefício dela, que só aparece quando o ambiente muda.
+
+É a mesma razão pela qual um baseline guloso venceria políticas adaptativas num log estacionário. O valor do bandit não está no ponto percentual de um log congelado — está em não congelar a decisão.
 
 ### Limitações da avaliação
 
@@ -223,7 +246,8 @@ Roteiro do pitch (≤5 min): 1️⃣ o problema e por que regra fixa falha (1 mi
 ## Limitações conhecidas
 
 - **Log observacional.** A avaliação offline não substitui teste online; o efeito do braço está parcialmente confundido com o perfil de quem o recebeu.
-- **Segmentação, não bandit contextual.** Os segmentos são discretos. A evolução natural é LinUCB ou TS contextual sobre features contínuas, viável quando houver volume que a segmentação discreta comece a fragmentar demais.
+- **Modelo linear nas políticas contextuais.** LinUCB e TS contextual assumem recompensa linear nas features. A conversão varia de 4% a 65% entre grupos, e a resposta real não é linear — a aproximação é razoável para ordenar braços, não para prever a taxa absoluta. Uma versão logística seria mais correta e é o próximo passo natural.
+- **Escolha de variáveis na família segmentada.** A chave usa idade, `poutcome` e fadiga. `job` tem sinal forte e independente da idade (dentro da faixa ≤30, `student` converte 33,2% contra 8,1% de `blue-collar`) e ficou fora da chave para não fragmentar — é justamente o que as políticas contextuais cobrem. `marital` (amplitude 4,8%, que some ao controlar por idade) e `education` (residual 4,8–7,6%, sobreposto a `job`) foram excluídos da chave por sinal fraco, e entram nas contextuais.
 - **Recompensa imediata.** A base traz o desfecho da campanha, sem janela de atribuição. Em produção, recompensa atrasada exige reconciliação antes de atualizar o posterior, sob pena de enviesar contra braços de efeito lento.
 - **Sem sinais comportamentais de aplicativo.** A visão de produto (inferir ansiedade, aversão à perda, impulsividade a partir de telemetria) exige eventos que esta base não contém — aberturas por hora, venda iniciada e não concluída, desvio de volume. A segmentação atual é um **proxy honesto** construído sobre colunas reais, e a distância entre proxy e visão está declarada aqui em vez de disfarçada com dados sintéticos.
 - **Fronteira ética.** Uma plataforma que aprende a influenciar decisão financeira é, tecnicamente, indistinguível de uma que aprende a *explorar* o usuário. O que separa as duas é a **escolha da recompensa**: aqui ela é engajamento com a comunicação, nunca conversão em produto sob estado emocional inferido. Em produção, a taxa de opt-out deve funcionar como **métrica de veto**, não como KPI a otimizar.

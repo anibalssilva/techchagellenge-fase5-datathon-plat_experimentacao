@@ -24,9 +24,11 @@ from pathlib import Path
 
 import numpy as np
 
-from src.bandits import (UCB1, Baseline, EpsilonGreedy, SegmentedBandit,
-                         ThompsonSampling, replay_evaluation,
+from src.bandits import (UCB1, Baseline, EpsilonGreedy, LinearThompsonSampling,
+                         LinUCB, SegmentedBandit, ThompsonSampling,
+                         replay_evaluation, replay_evaluation_contextual,
                          replay_evaluation_segmented)
+from src.features import DIM, encode_frame, feature_names
 from src.prepare_data import ARM_NAMES, load_dataset, prepare
 from src.segments import (MIN_SEGMENT_EVENTS, assign_segments, describe_segments,
                           segment_catalog)
@@ -47,6 +49,15 @@ POLICIES = {
     "thompson_sampling": (ThompsonSampling, {"alpha0": 1.0, "beta0": 1.0}),
     "epsilon_greedy": (EpsilonGreedy, {"epsilon": 0.1}),
     "ucb1": (UCB1, {"c": 1.0}),
+}
+
+# Políticas contextuais: usam TODAS as variáveis do cliente como vetor de
+# features (idade, profissão, estado civil, escolaridade, resultado anterior,
+# histórico de contatos), em vez de uma célula por combinação. Hiperparâmetros
+# escolhidos por varredura sobre o replay — ver nota sobre exploração no README.
+CONTEXTUAL_POLICIES = {
+    "linucb": (LinUCB, {"alpha": 0.05, "lambda_": 10.0}),
+    "thompson_contextual": (LinearThompsonSampling, {"v": 0.02, "lambda_": 10.0}),
 }
 
 N_SEEDS = 5
@@ -97,7 +108,11 @@ def run(seed: int = SEED, n_seeds: int = N_SEEDS) -> dict:
         "ts_prior_alpha0": POLICIES["thompson_sampling"][1]["alpha0"],
         "ts_prior_beta0": POLICIES["thompson_sampling"][1]["beta0"],
         "min_segment_events": MIN_SEGMENT_EVENTS,
-        "eval_method": "offline_replay_segmented",
+        "context_dim": DIM,
+        "linucb_alpha": CONTEXTUAL_POLICIES["linucb"][1]["alpha"],
+        "linucb_lambda": CONTEXTUAL_POLICIES["linucb"][1]["lambda_"],
+        "ts_contextual_v": CONTEXTUAL_POLICIES["thompson_contextual"][1]["v"],
+        "eval_method": "offline_replay_segmented_and_contextual",
         "dataset": "kaggle:henriqueyamahata/bank-marketing",
         "dataset_source": fonte,
         "leakage_dropped": "duration",
@@ -125,6 +140,24 @@ def run(seed: int = SEED, n_seeds: int = N_SEEDS) -> dict:
             taxas.append(r["conversion_rate"])
             casados.append(r["matched_events"])
             ultimos[nome] = sb
+        resultados[nome] = _agrega(taxas, casados)
+
+    # ── Políticas contextuais: todas as variáveis como vetor de features ──
+    X_all = encode_frame(df)
+    contextuais: dict[str, object] = {}
+    for nome, (cls, kwargs) in CONTEXTUAL_POLICIES.items():
+        taxas, casados = [], []
+        for s in range(seed, seed + n_seeds):
+            idx = df.sample(frac=1.0, random_state=s).index.to_numpy()
+            emb = df.loc[idx]
+            pol = cls(n_arms, DIM, arm_names=ARM_NAMES, seed=s, **kwargs)
+            r = replay_evaluation_contextual(
+                pol, X_all[idx], emb["logged_arm"].to_numpy(),
+                emb["reward"].to_numpy(),
+            )
+            taxas.append(r["conversion_rate"])
+            casados.append(r["matched_events"])
+            contextuais[nome] = pol
         resultados[nome] = _agrega(taxas, casados)
 
     # Baseline: regra fixa, sem segmentação (não personaliza por definição).
@@ -167,6 +200,8 @@ def run(seed: int = SEED, n_seeds: int = N_SEEDS) -> dict:
         "uplift_ts_vs_baseline_rel": round(rel, 4),
         "segment_profile": describe_segments(df).to_dict("records"),
         "policies": {n: sb.snapshot() for n, sb in ultimos.items()},
+        "contextual_policies": {n: p.snapshot() for n, p in contextuais.items()},
+        "feature_names": feature_names(),
         "baseline": {"policy": "Baseline", "fixed_arm": LEGACY_RULE},
     }
     (MODELS_DIR / "policies.json").write_text(

@@ -14,6 +14,7 @@ from __future__ import annotations
 import pytest
 
 from src.decision import (FATIGUE_SUPPRESS_THRESHOLD, PolicyUnavailable,
+                          available_policies,
                           compare, load_policies, recommend)
 
 # (id, descrição, perfil, expectativa verificável, justificativa)
@@ -127,3 +128,47 @@ def test_guardrail_tem_efeito_real(bundle):
     assert antes["action"] == "contact"
     assert depois["action"] == "suppress"
     assert antes["recommended_arm"] != depois["recommended_arm"]
+
+
+def test_politicas_contextuais_reagem_a_profissao(bundle):
+    """As contextuais usam TODAS as variáveis. Trocar apenas a profissão,
+    mantendo idade e histórico, precisa mover a estimativa — caso contrário a
+    variável está no vetor sem efeito."""
+    from src.decision import is_contextual
+
+    contextuais = [p for p in available_policies(bundle) if is_contextual(bundle, p)]
+    assert contextuais, "nenhuma política contextual treinada"
+
+    for pol in contextuais:
+        base = dict(age=30, marital="single", education="high.school",
+                    poutcome="nonexistent", campaign=1, policy=pol)
+        estimativas = {
+            job: recommend(bundle, job=job, **base)["estimated_conversion"]
+            for job in ["student", "blue-collar", "retired", "management"]
+        }
+        assert len(set(estimativas.values())) > 1, (
+            f"[{pol}] a profissão não alterou a estimativa: {estimativas}"
+        )
+
+
+def test_politicas_segmentadas_ignoram_profissao(bundle):
+    """Contraparte do teste acima: a família segmentada NÃO usa profissão — a
+    chave do segmento é idade × poutcome × fadiga. Documentar isso como teste
+    evita que alguém 'conserte' um comportamento que é intencional."""
+    estimativas = {
+        job: recommend(bundle, age=30, job=job, poutcome="nonexistent",
+                       campaign=1, policy="thompson_sampling")["recommended_arm"]
+        for job in ["student", "blue-collar", "retired"]
+    }
+    assert len(set(estimativas.values())) == 1, (
+        f"segmentada reagiu à profissão, o que não deveria: {estimativas}"
+    )
+
+
+def test_guardrail_vale_para_as_duas_familias(bundle):
+    """O guardrail é decisão de SE abordar, então antecede a escolha do braço
+    em qualquer família de política."""
+    for pol in available_policies(bundle):
+        r = recommend(bundle, age=45, poutcome="failure",
+                      campaign=FATIGUE_SUPPRESS_THRESHOLD + 1, policy=pol)
+        assert r["action"] == "suppress", f"[{pol}] guardrail não aplicado"

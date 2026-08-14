@@ -35,18 +35,40 @@ TINTA_SEC, GRADE = "#52514e", "#e1e0d9"
 DIA_PT = {"mon": "segunda", "tue": "terça", "wed": "quarta",
           "thu": "quinta", "fri": "sexta"}
 CANAL_PT = {"cellular": "celular", "telephone": "telefone fixo"}
-POL_PT = {"thompson_sampling": "Thompson Sampling", "epsilon_greedy": "Epsilon-Greedy",
-          "ucb1": "UCB1", "baseline": "Baseline (regra fixa)"}
+POL_PT = {"thompson_sampling": "Thompson Sampling (segmentado)",
+          "epsilon_greedy": "Epsilon-Greedy", "ucb1": "UCB1",
+          "linucb": "LinUCB (contextual)",
+          "thompson_contextual": "Thompson contextual",
+          "baseline": "Baseline (regra fixa)"}
+FAMILIA = {"thompson_sampling": "segmentada", "epsilon_greedy": "global",
+           "ucb1": "global", "linucb": "contextual",
+           "thompson_contextual": "contextual", "baseline": "regra fixa"}
 
 # Golden Set — 5 casos, como pede a Etapa 4.
 GOLDEN = {
-    "1 · Jovem digital": dict(age=26, poutcome="nonexistent", campaign=1),
-    "2 · Profissional com sucesso anterior": dict(age=34, poutcome="success", campaign=2),
-    "3 · Aposentado": dict(age=71, poutcome="nonexistent", campaign=2),
-    "4 · Cliente fatigado": dict(age=45, poutcome="failure", campaign=9),
-    "5 · Gestora sênior": dict(age=52, poutcome="success", campaign=3),
+    "1 · Jovem digital": dict(age=26, job="student", marital="single",
+                              education="university.degree",
+                              poutcome="nonexistent", campaign=1),
+    "2 · Profissional com sucesso anterior": dict(age=34, job="technician",
+                                                  marital="married",
+                                                  education="professional.course",
+                                                  poutcome="success", campaign=2),
+    "3 · Aposentado": dict(age=71, job="retired", marital="married",
+                           education="basic.4y", poutcome="nonexistent", campaign=2),
+    "4 · Cliente fatigado": dict(age=45, job="blue-collar", marital="divorced",
+                                 education="high.school", poutcome="failure",
+                                 campaign=9),
+    "5 · Gestora sênior": dict(age=52, job="management", marital="married",
+                               education="university.degree", poutcome="success",
+                               campaign=3),
 }
 POUTCOMES = ["nonexistent", "failure", "success"]
+JOBS = ["admin.", "blue-collar", "entrepreneur", "housemaid", "management",
+        "retired", "self-employed", "services", "student", "technician",
+        "unemployed", "unknown"]
+MARITALS = ["divorced", "married", "single", "unknown"]
+EDUCATIONS = ["basic.4y", "basic.6y", "basic.9y", "high.school", "illiterate",
+              "professional.course", "university.degree", "unknown"]
 
 st.set_page_config(page_title="NudgeFinance — Experimentação Adaptativa",
                    page_icon="🎯", layout="wide")
@@ -82,9 +104,16 @@ with t_dec:
         st.subheader("Perfil do cliente")
         caso = st.selectbox("Golden Set", ["— personalizado —", *GOLDEN],
                             help="Os 5 casos de teste exigidos na Etapa 4.")
-        base = GOLDEN.get(caso, dict(age=34, poutcome="nonexistent", campaign=1))
+        base = GOLDEN.get(caso, dict(age=34, job="admin.", marital="married",
+                                     education="university.degree",
+                                     poutcome="nonexistent", campaign=1))
 
         age = st.slider("Idade", 18, 100, base["age"])
+        job = st.selectbox("Profissão", JOBS, index=JOBS.index(base["job"]))
+        marital = st.selectbox("Estado civil", MARITALS,
+                               index=MARITALS.index(base["marital"]))
+        education = st.selectbox("Escolaridade", EDUCATIONS,
+                                 index=EDUCATIONS.index(base["education"]))
         poutcome = st.selectbox("Resultado da campanha anterior", POUTCOMES,
                                 index=POUTCOMES.index(base["poutcome"]))
         campaign = st.number_input(
@@ -94,14 +123,19 @@ with t_dec:
 
         st.divider()
         st.caption(
-            "Idade, resultado anterior e fadiga definem o **segmento**; cada segmento "
-            "tem posterior próprio. Trocar qualquer um desses campos pode mudar a decisão."
+            "**Políticas segmentadas** usam idade, resultado anterior e fadiga — as três "
+            "que definem a célula. **Políticas contextuais** usam também profissão, "
+            "estado civil e escolaridade, como vetor de features. Trocar a profissão "
+            "move as contextuais e não move as segmentadas: é a diferença entre os dois "
+            "desenhos, visível na tabela ao lado."
         )
 
     with col_out:
         st.subheader("O que cada política decidiria")
 
-        cmp = compare(B, age=int(age), poutcome=poutcome, campaign=int(campaign))
+        cmp = compare(B, age=int(age), job=job, marital=marital,
+                      education=education, poutcome=poutcome,
+                      campaign=int(campaign))
         meta = cmp.pop("_meta")
 
         principal = cmp["thompson_sampling"]
@@ -122,6 +156,7 @@ with t_dec:
                 conv = r["estimated_conversion"]
             linhas.append({
                 "política": POL_PT.get(nome, nome),
+                "família": FAMILIA.get(nome, "—"),
                 "decisão": decisao,
                 "braço": r["recommended_arm"] or "—",
                 "conversão estimada": conv,
@@ -164,7 +199,9 @@ with t_dec:
 with t_pol:
     st.subheader("Posterior por braço")
     c1, c2 = st.columns([1, 1])
-    pol = c1.selectbox("Política", available_policies(B),
+    # Apenas as políticas segmentadas: as contextuais não mantêm posterior por
+    # célula — o que elas aprendem é um vetor de pesos, exposto mais abaixo.
+    pol = c1.selectbox("Política", list(B["policies"]),
                        format_func=lambda p: POL_PT.get(p, p))
     seg = c2.selectbox("Segmento", B["segments"])
 
@@ -213,6 +250,50 @@ with t_pol:
     st.dataframe(pd.DataFrame(B["segment_profile"]).head(30)
                  .style.format({"conversao": "{:.2%}"}),
                  use_container_width=True, hide_index=True)
+
+    # ── Pesos das políticas contextuais ──
+    if B.get("contextual_policies"):
+        st.divider()
+        st.subheader("Pesos das políticas contextuais")
+        st.caption(
+            "As contextuais não têm célula por segmento: aprendem um vetor de pesos "
+            "por braço sobre **todas** as variáveis do cliente. É o que permite usar "
+            "profissão, estado civil e escolaridade sem fragmentar o log — cruzar tudo "
+            "daria 13.824 células para ~4.100 eventos casados."
+        )
+        cc1, cc2 = st.columns([1, 1])
+        pc = cc1.selectbox("Política contextual", list(B["contextual_policies"]),
+                           format_func=lambda p: POL_PT.get(p, p))
+        snap_c = B["contextual_policies"][pc]
+        braco = cc2.selectbox("Braço", snap_c["arm_names"])
+
+        theta = pd.DataFrame({
+            "feature": B["feature_names"],
+            "peso": snap_c["theta"][snap_c["arm_names"].index(braco)],
+        })
+        theta = theta[theta.feature != "intercept"]
+        theta["abs"] = theta["peso"].abs()
+        top = theta.nlargest(12, "abs").sort_values("peso")
+
+        st.altair_chart(
+            alt.Chart(top).mark_bar(cornerRadiusEnd=3, height=15).encode(
+                x=alt.X("peso:Q", title="peso no modelo linear",
+                        axis=alt.Axis(grid=True, gridColor=GRADE,
+                                      labelColor=TINTA_SEC, domain=False)),
+                y=alt.Y("feature:N", sort=top["feature"].tolist(), title=None,
+                        axis=alt.Axis(labelColor=TINTA_SEC, domainColor=GRADE,
+                                      ticks=False, labelOverlap=False)),
+                color=alt.condition(alt.datum.peso > 0, alt.value(AZUL),
+                                    alt.value(LARANJA)),
+                tooltip=[alt.Tooltip("feature:N"), alt.Tooltip("peso:Q", format=".4f")],
+            ).properties(height=32 * len(top)).configure_view(strokeWidth=0),
+            use_container_width=True,
+        )
+        st.caption(
+            "Peso positivo (azul) eleva a conversão estimada daquele braço para "
+            "clientes com a característica; negativo (laranja) reduz. Os pesos são "
+            "relativos à categoria de referência de cada variável."
+        )
 
 # ─────────────────────── Desempenho ───────────────────────
 with t_perf:

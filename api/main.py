@@ -46,13 +46,25 @@ app = FastAPI(
 
 
 class Client(BaseModel):
-    age: int = Field(..., ge=18, le=100, description="Idade do cliente")
-    job: str = Field("unknown", description="Profissão (contexto; não entra na decisão)")
-    marital: str = Field("unknown", description="Estado civil (contexto)")
-    education: str = Field("unknown", description="Escolaridade (contexto)")
+    """Perfil do cliente.
+
+    As políticas segmentadas usam idade, `poutcome` e fadiga (a chave do
+    segmento). As contextuais usam adicionalmente profissão, estado civil,
+    escolaridade e histórico de contatos — todas as variáveis do log.
+    """
+
+    age: int = Field(..., ge=18, le=100, description="Idade")
+    job: str = Field("unknown", description="Profissão — usada pelas políticas contextuais")
+    marital: str = Field("unknown", description="Estado civil — políticas contextuais")
+    education: str = Field("unknown", description="Escolaridade — políticas contextuais")
     poutcome: str = Field("nonexistent", description="Resultado da campanha anterior")
     campaign: int = Field(1, ge=1, description="Contatos nesta campanha")
+    previous: int = Field(0, ge=0, description="Contatos em campanhas anteriores")
+    pdays: int = Field(999, description="Dias desde o último contato (999 = nunca)")
     policy: str = Field(DEFAULT_POLICY, description="Política a consultar")
+
+    def perfil(self) -> dict:
+        return self.model_dump(exclude={"policy"})
 
 
 def load_bundle() -> dict:
@@ -104,12 +116,8 @@ def policy_summary(policy: str = DEFAULT_POLICY):
 
 @app.post("/recommend")
 def recommend(client: Client):
-    b = load_bundle()
     try:
-        return _recommend(
-            b, age=client.age, poutcome=client.poutcome,
-            campaign=client.campaign, policy=client.policy,
-        )
+        return _recommend(load_bundle(), policy=client.policy, **client.perfil())
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -119,10 +127,8 @@ def compare(client: Client):
     """Decisão de todas as políticas para o mesmo cliente.
 
     É o endpoint que sustenta a plataforma de experimentação: mostra onde as
-    políticas divergem para um mesmo perfil, tornando observável o trade-off
-    entre exploração e explotação.
+    políticas divergem para um mesmo perfil, incluindo as duas famílias —
+    segmentadas (decidem por célula) e contextuais (decidem por vetor de
+    features com todas as variáveis).
     """
-    return _compare(
-        load_bundle(), age=client.age, poutcome=client.poutcome,
-        campaign=client.campaign,
-    )
+    return _compare(load_bundle(), **client.perfil())

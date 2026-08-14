@@ -251,3 +251,148 @@ def replay_evaluation(policy: BanditBase, logged_arms: np.ndarray,
         "conversion_rate": round(rate, 4),
         "curve": curve,
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Bandits contextuais
+#
+# Diferença essencial para as políticas acima: o braço é escolhido em função do
+# vetor de contexto do cliente, e não de um posterior por célula. Isso permite
+# usar TODAS as variáveis do log — idade, profissão, estado civil,
+# escolaridade, resultado anterior, histórico de contatos — sem fragmentar os
+# dados: em vez de uma célula por combinação (13.824 delas), aprende-se um
+# vetor de pesos por braço, e combinações nunca vistas são cobertas por
+# generalização.
+# ─────────────────────────────────────────────────────────────────────────────
+
+
+class ContextualBanditBase:
+    """Base para políticas lineares com regressão ridge por braço.
+
+    Para cada braço a, mantém A_a = λI + Σ x xᵀ e b_a = Σ r x, de onde
+    θ̂_a = A_a⁻¹ b_a é a estimativa de recompensa esperada dado o contexto.
+    A inversa é mantida incrementalmente (Sherman-Morrison) para que a decisão
+    seja O(d²) por chamada, e não O(d³).
+    """
+
+    def __init__(self, n_arms: int, dim: int, lambda_: float = 1.0,
+                 arm_names: list[str] | None = None, seed: int = 42):
+        self.n_arms = n_arms
+        self.dim = dim
+        self.lambda_ = lambda_
+        self.arm_names = arm_names or [f"arm_{i}" for i in range(n_arms)]
+        self.rng = np.random.default_rng(seed)
+        self.A_inv = np.stack([np.eye(dim) / lambda_ for _ in range(n_arms)])
+        self.b = np.zeros((n_arms, dim))
+        self.counts = np.zeros(n_arms, dtype=int)
+        self.rewards = np.zeros(n_arms, dtype=float)
+
+    @property
+    def theta(self) -> np.ndarray:
+        """Pesos estimados por braço (n_arms × dim)."""
+        return np.einsum("aij,aj->ai", self.A_inv, self.b)
+
+    def _score(self, x: np.ndarray) -> np.ndarray:  # pragma: no cover - abstrato
+        raise NotImplementedError
+
+    def select_arm(self, x: np.ndarray) -> int:
+        return int(np.argmax(self._score(x)))
+
+    def update(self, arm: int, x: np.ndarray, reward: float) -> None:
+        # Sherman-Morrison: (A + xxᵀ)⁻¹ = A⁻¹ − (A⁻¹x xᵀA⁻¹)/(1 + xᵀA⁻¹x)
+        Ainv = self.A_inv[arm]
+        Ax = Ainv @ x
+        self.A_inv[arm] = Ainv - np.outer(Ax, Ax) / (1.0 + x @ Ax)
+        self.b[arm] += reward * x
+        self.counts[arm] += 1
+        self.rewards[arm] += reward
+
+    def expected_reward(self, x: np.ndarray) -> np.ndarray:
+        """Recompensa esperada por braço — usada no serving (determinística)."""
+        return np.clip(self.theta @ x, 0.0, 1.0)
+
+    @property
+    def estimated_means(self) -> np.ndarray:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.where(self.counts > 0, self.rewards / self.counts, 0.0)
+
+    def snapshot(self) -> dict:
+        return {
+            "policy": type(self).__name__,
+            "arm_names": self.arm_names,
+            "dim": self.dim,
+            "counts": self.counts.tolist(),
+            "rewards": self.rewards.tolist(),
+            "estimated_means": self.estimated_means.round(4).tolist(),
+            "theta": self.theta.round(6).tolist(),
+        }
+
+
+class LinUCB(ContextualBanditBase):
+    """LinUCB (Li et al., 2010): otimismo diante da incerteza, no espaço de
+    features.
+
+    score(a) = θ̂_aᵀx + α·√(xᵀA_a⁻¹x)
+
+    O segundo termo é a largura do intervalo de confiança da predição naquele
+    contexto: braços pouco testados *neste tipo de cliente* recebem bônus, o que
+    direciona a exploração para onde a incerteza está — e não uniformemente,
+    como faz o ε-greedy.
+    """
+
+    def __init__(self, n_arms: int, dim: int, alpha: float = 0.5, **kwargs):
+        super().__init__(n_arms, dim, **kwargs)
+        self.alpha = alpha
+
+    def _score(self, x: np.ndarray) -> np.ndarray:
+        media = self.theta @ x
+        incerteza = np.sqrt(np.einsum("i,aij,j->a", x, self.A_inv, x))
+        return media + self.alpha * incerteza
+
+
+class LinearThompsonSampling(ContextualBanditBase):
+    """Thompson Sampling contextual (Agrawal & Goyal, 2013).
+
+    Amostra θ̃_a ~ N(θ̂_a, v²·A_a⁻¹) e escolhe argmax θ̃_aᵀx. Mantém a lógica
+    bayesiana do Thompson tabular — explorar na proporção da probabilidade de
+    ser ótimo — agora condicionada ao contexto do cliente.
+    """
+
+    def __init__(self, n_arms: int, dim: int, v: float = 0.25, **kwargs):
+        super().__init__(n_arms, dim, **kwargs)
+        self.v = v
+
+    def _score(self, x: np.ndarray) -> np.ndarray:
+        # Só o score projetado importa para o argmax neste contexto, e
+        # θ̃ᵀx ~ N(θ̂ᵀx, v²·xᵀA⁻¹x) é uma normal ESCALAR. Amostrar direto o
+        # score é equivalente em distribuição a amostrar θ̃ do posterior
+        # multivariado e projetar — e troca uma decomposição d×d por braço a
+        # cada evento (O(d³)) por um produto quadrático (O(d²)).
+        media = self.theta @ x
+        var = np.einsum("i,aij,j->a", x, self.A_inv, x)
+        desvio = self.v * np.sqrt(np.maximum(var, 0.0))
+        return media + desvio * self.rng.standard_normal(self.n_arms)
+
+
+def replay_evaluation_contextual(policy: ContextualBanditBase, contexts: np.ndarray,
+                                 logged_arms: np.ndarray,
+                                 logged_rewards: np.ndarray) -> dict:
+    """Replay off-policy com decisão condicionada ao contexto.
+
+    Mesma mecânica dos demais replays — a política só observa a recompensa
+    quando escolhe o braço registrado no log —, agora consultando o vetor de
+    features do cliente daquele evento.
+    """
+    matched = conversions = 0
+    for x, arm_logged, reward in zip(contexts, logged_arms, logged_rewards):
+        if policy.select_arm(x) != arm_logged:
+            continue
+        policy.update(arm_logged, x, float(reward))
+        matched += 1
+        conversions += int(reward)
+    return {
+        "policy": type(policy).__name__,
+        "matched_events": matched,
+        "conversions": conversions,
+        "conversion_rate": round(conversions / matched, 4) if matched else 0.0,
+    }
