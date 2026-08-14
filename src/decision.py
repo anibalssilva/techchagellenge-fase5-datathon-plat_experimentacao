@@ -60,7 +60,23 @@ def _segment_snapshot(bundle: dict, policy: str, seg_key: str) -> tuple[str, dic
 
 
 def _score(snapshot: dict) -> np.ndarray:
-    """Pontuação por braço no serving. Média do posterior — determinístico."""
+    """Pontuação por braço no serving. Determinística e auditável.
+
+    Para o Thompson Sampling usa a **média do posterior**, alpha/(alpha+beta),
+    que incorpora o prior hierárquico. Usar a média empírica crua
+    (`estimated_means` = recompensas/seleções) descartaria justamente o
+    shrinkage aplicado no treino: em células rasas ela assume valores
+    implausíveis — chegamos a ver 70% de conversão estimada num segmento, com a
+    taxa global em 11% — e o serving decidiria por ruído amostral.
+
+    Epsilon-Greedy e UCB1 não mantêm posterior; para eles a média empírica é o
+    critério que os próprios algoritmos usam ao selecionar, então é o valor
+    coerente a expor.
+    """
+    if "alphas" in snapshot and "betas" in snapshot:
+        a = np.asarray(snapshot["alphas"], dtype=float)
+        b = np.asarray(snapshot["betas"], dtype=float)
+        return a / (a + b)
     return np.asarray(snapshot["estimated_means"], dtype=float)
 
 
