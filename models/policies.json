@@ -1,0 +1,5102 @@
+{
+  "schema_version": "2.0.0",
+  "arm_names": [
+    "cellular|mon",
+    "cellular|tue",
+    "cellular|wed",
+    "cellular|thu",
+    "cellular|fri",
+    "telephone|mon",
+    "telephone|tue",
+    "telephone|wed",
+    "telephone|thu",
+    "telephone|fri"
+  ],
+  "segments": [
+    "31-45|failure|baixa",
+    "31-45|failure|media",
+    "31-45|nonexistent|alta",
+    "31-45|nonexistent|baixa",
+    "31-45|nonexistent|media",
+    "31-45|success|baixa",
+    "46-60|failure|baixa",
+    "46-60|failure|media",
+    "46-60|nonexistent|alta",
+    "46-60|nonexistent|baixa",
+    "46-60|nonexistent|media",
+    "46-60|success|baixa",
+    "60+|failure|baixa",
+    "60+|nonexistent|baixa",
+    "60+|success|baixa",
+    "<=30|failure|baixa",
+    "<=30|failure|media",
+    "<=30|nonexistent|alta",
+    "<=30|nonexistent|baixa",
+    "<=30|nonexistent|media",
+    "<=30|success|baixa",
+    "failure",
+    "nonexistent",
+    "success"
+  ],
+  "params": {
+    "n_arms": 10,
+    "n_events": 41188,
+    "n_segments": 24,
+    "n_seeds": 5,
+    "baseline_fixed_arm": "telephone|mon",
+    "epsilon": 0.1,
+    "ucb_c": 1.0,
+    "ts_prior_alpha0": 1.0,
+    "ts_prior_beta0": 1.0,
+    "min_segment_events": 150,
+    "eval_method": "offline_replay_segmented",
+    "dataset": "kaggle:henriqueyamahata/bank-marketing",
+    "dataset_source": "kaggle",
+    "leakage_dropped": "duration"
+  },
+  "metrics": {
+    "thompson_sampling": 0.1524,
+    "epsilon_greedy": 0.129,
+    "ucb1": 0.0926,
+    "baseline": 0.0467
+  },
+  "metrics_full": {
+    "thompson_sampling": {
+      "conversion_rate": 0.1524,
+      "conversion_rate_std": 0.0036,
+      "matched_events": 5083
+    },
+    "epsilon_greedy": {
+      "conversion_rate": 0.129,
+      "conversion_rate_std": 0.0025,
+      "matched_events": 5225
+    },
+    "ucb1": {
+      "conversion_rate": 0.0926,
+      "conversion_rate_std": 0.004,
+      "matched_events": 3638
+    },
+    "baseline": {
+      "conversion_rate": 0.0467,
+      "conversion_rate_std": 0.0,
+      "matched_events": 2979
+    }
+  },
+  "uplift_ts_vs_baseline": 0.1057,
+  "uplift_ts_vs_baseline_rel": 2.2634,
+  "segment_profile": [
+    {
+      "segmento": "31-45|nonexistent|baixa",
+      "eventos": 12857,
+      "conversao": 0.0831
+    },
+    {
+      "segmento": "46-60|nonexistent|baixa",
+      "eventos": 6366,
+      "conversao": 0.0787
+    },
+    {
+      "segmento": "31-45|nonexistent|media",
+      "eventos": 4674,
+      "conversao": 0.0702
+    },
+    {
+      "segmento": "<=30|nonexistent|baixa",
+      "eventos": 4163,
+      "conversao": 0.134
+    },
+    {
+      "segmento": "46-60|nonexistent|media",
+      "eventos": 2345,
+      "conversao": 0.0708
+    },
+    {
+      "segmento": "31-45|failure|baixa",
+      "eventos": 1776,
+      "conversao": 0.116
+    },
+    {
+      "segmento": "31-45|nonexistent|alta",
+      "eventos": 1681,
+      "conversao": 0.047
+    },
+    {
+      "segmento": "<=30|nonexistent|media",
+      "eventos": 1485,
+      "conversao": 0.1084
+    },
+    {
+      "segmento": "46-60|nonexistent|alta",
+      "eventos": 937,
+      "conversao": 0.0502
+    },
+    {
+      "segmento": "46-60|failure|baixa",
+      "eventos": 737,
+      "conversao": 0.1398
+    },
+    {
+      "segmento": "<=30|failure|baixa",
+      "eventos": 625,
+      "conversao": 0.168
+    },
+    {
+      "segmento": "<=30|nonexistent|alta",
+      "eventos": 536,
+      "conversao": 0.056
+    },
+    {
+      "segmento": "31-45|success|baixa",
+      "eventos": 426,
+      "conversao": 0.6573
+    },
+    {
+      "segmento": "60+|nonexistent|baixa",
+      "eventos": 395,
+      "conversao": 0.4
+    },
+    {
+      "segmento": "31-45|failure|media",
+      "eventos": 376,
+      "conversao": 0.109
+    },
+    {
+      "segmento": "<=30|success|baixa",
+      "eventos": 301,
+      "conversao": 0.6279
+    },
+    {
+      "segmento": "success",
+      "eventos": 249,
+      "conversao": 0.5863
+    },
+    {
+      "segmento": "46-60|success|baixa",
+      "eventos": 245,
+      "conversao": 0.6653
+    },
+    {
+      "segmento": "failure",
+      "eventos": 216,
+      "conversao": 0.1111
+    },
+    {
+      "segmento": "46-60|failure|media",
+      "eventos": 185,
+      "conversao": 0.1351
+    },
+    {
+      "segmento": "60+|failure|baixa",
+      "eventos": 169,
+      "conversao": 0.3787
+    },
+    {
+      "segmento": "<=30|failure|media",
+      "eventos": 168,
+      "conversao": 0.2202
+    },
+    {
+      "segmento": "60+|success|baixa",
+      "eventos": 152,
+      "conversao": 0.7632
+    },
+    {
+      "segmento": "nonexistent",
+      "eventos": 124,
+      "conversao": 0.3629
+    }
+  ],
+  "policies": {
+    "thompson_sampling": {
+      "policy": "ThompsonSampling",
+      "segments": {
+        "31-45|failure|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            2,
+            65,
+            41,
+            60,
+            145,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            7.0,
+            3.0,
+            8.0,
+            19.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1077,
+            0.0732,
+            0.1333,
+            0.131,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            13.8063,
+            9.1235,
+            14.5517,
+            25.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            39.5,
+            91.1937,
+            71.8765,
+            85.4483,
+            159.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "31-45|failure|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            10,
+            16,
+            15,
+            19,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            2.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.125,
+            0.0667,
+            0.1053,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            6.8063,
+            8.1235,
+            7.5517,
+            8.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            43.1937,
+            47.8765,
+            47.4483,
+            50.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "31-45|nonexistent|alta": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            8,
+            49,
+            32,
+            39,
+            40,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            1.0,
+            3.0,
+            1.0,
+            0.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.125,
+            0.0612,
+            0.0312,
+            0.0,
+            0.075,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            3.5,
+            9.8063,
+            7.1235,
+            6.5517,
+            9.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            44.5,
+            79.1937,
+            64.8765,
+            72.4483,
+            70.1452,
+            39.96,
+            39.96,
+            39.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "31-45|nonexistent|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            75,
+            175,
+            246,
+            309,
+            619,
+            0,
+            0,
+            12,
+            0,
+            0
+          ],
+          "rewards": [
+            7.0,
+            17.0,
+            24.0,
+            35.0,
+            80.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0933,
+            0.0971,
+            0.0976,
+            0.1133,
+            0.1292,
+            0.0,
+            0.0,
+            0.0833,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            9.5,
+            23.8063,
+            30.1235,
+            41.5517,
+            86.8548,
+            0.04,
+            0.04,
+            2.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            105.5,
+            191.1937,
+            255.8765,
+            307.4483,
+            572.1452,
+            39.96,
+            39.96,
+            49.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "31-45|nonexistent|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            8,
+            100,
+            58,
+            196,
+            107,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            10.0,
+            5.0,
+            21.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1,
+            0.0862,
+            0.1071,
+            0.0935,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            16.8063,
+            11.1235,
+            27.5517,
+            16.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            45.5,
+            123.1937,
+            86.8765,
+            208.4483,
+            130.1452,
+            39.96,
+            39.96,
+            40.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "31-45|success|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            4,
+            2,
+            89,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            2.0,
+            1.0,
+            62.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.5,
+            0.5,
+            0.6966,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            8.8063,
+            7.1235,
+            68.5517,
+            6.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            35.1937,
+            34.8765,
+            60.4483,
+            35.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|failure|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            67,
+            25,
+            49,
+            18,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            12.0,
+            4.0,
+            9.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1791,
+            0.16,
+            0.1837,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            18.8063,
+            10.1235,
+            15.5517,
+            6.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            38.5,
+            88.1937,
+            54.8765,
+            73.4483,
+            51.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|failure|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            12,
+            8,
+            3,
+            10,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            2.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1667,
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            8.8063,
+            8.1235,
+            6.5517,
+            6.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            43.1937,
+            39.8765,
+            36.4483,
+            43.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|nonexistent|alta": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            34,
+            22,
+            29,
+            26,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            4.0,
+            1.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1176,
+            0.0455,
+            0.0345,
+            0.0769,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            10.8063,
+            7.1235,
+            7.5517,
+            8.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            38.5,
+            63.1937,
+            54.8765,
+            61.4483,
+            57.1452,
+            39.96,
+            39.96,
+            40.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|nonexistent|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            18,
+            238,
+            156,
+            270,
+            74,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            2.0,
+            27.0,
+            15.0,
+            33.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1111,
+            0.1134,
+            0.0962,
+            0.1222,
+            0.0405,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            4.5,
+            33.8063,
+            21.1235,
+            39.5517,
+            9.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            53.5,
+            244.1937,
+            174.8765,
+            270.4483,
+            104.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|nonexistent|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            16,
+            61,
+            59,
+            54,
+            58,
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          "rewards": [
+            2.0,
+            7.0,
+            7.0,
+            4.0,
+            5.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.125,
+            0.1148,
+            0.1186,
+            0.0741,
+            0.0862,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            4.5,
+            13.8063,
+            13.1235,
+            10.5517,
+            11.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            51.5,
+            87.1937,
+            85.8765,
+            83.4483,
+            86.1452,
+            39.96,
+            39.96,
+            40.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "46-60|success|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            17,
+            37,
+            3,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            9.0,
+            29.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.5294,
+            0.7838,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            15.8063,
+            35.1235,
+            6.5517,
+            7.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            41.1937,
+            41.8765,
+            36.4483,
+            33.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "60+|failure|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            15,
+            4,
+            8,
+            8,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            7.0,
+            2.0,
+            3.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.4667,
+            0.5,
+            0.375,
+            0.375,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            13.8063,
+            8.1235,
+            9.5517,
+            9.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            41.1937,
+            35.8765,
+            38.4483,
+            38.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "60+|nonexistent|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            49,
+            3,
+            7,
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            24.0,
+            0.0,
+            1.0,
+            8.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.4898,
+            0.0,
+            0.1429,
+            0.4706,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            30.8063,
+            6.1235,
+            7.5517,
+            14.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            58.1937,
+            36.8765,
+            39.4483,
+            42.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "60+|success|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            10,
+            2,
+            20,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            1.0,
+            9.0,
+            1.0,
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            1.0,
+            0.9,
+            0.5,
+            0.8,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            3.5,
+            15.8063,
+            7.1235,
+            22.5517,
+            6.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            34.1937,
+            34.8765,
+            37.4483,
+            34.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|failure|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            28,
+            23,
+            28,
+            44,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            5.0,
+            4.0,
+            3.0,
+            9.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1786,
+            0.1739,
+            0.1071,
+            0.2045,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            11.8063,
+            10.1235,
+            9.5517,
+            15.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            56.1937,
+            52.8765,
+            58.4483,
+            68.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|failure|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            7,
+            1,
+            7,
+            11,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            3.0,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.4286,
+            0.0,
+            0.1429,
+            0.2727,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            9.8063,
+            6.1235,
+            7.5517,
+            9.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            37.1937,
+            34.8765,
+            39.4483,
+            41.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|nonexistent|alta": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            11,
+            8,
+            19,
+            18,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0909,
+            0.0,
+            0.0,
+            0.1667,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            7.8063,
+            6.1235,
+            6.5517,
+            9.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            43.1937,
+            41.8765,
+            52.4483,
+            48.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|nonexistent|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            137,
+            67,
+            108,
+            194,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            28.0,
+            9.0,
+            19.0,
+            38.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.2044,
+            0.1343,
+            0.1759,
+            0.1959,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            34.8063,
+            15.1235,
+            25.5517,
+            44.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            142.1937,
+            91.8765,
+            122.4483,
+            189.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|nonexistent|media": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            33,
+            16,
+            45,
+            70,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            3.0,
+            1.0,
+            9.0,
+            11.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0909,
+            0.0625,
+            0.2,
+            0.1571,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            9.8063,
+            7.1235,
+            15.5517,
+            17.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            38.5,
+            63.1937,
+            48.8765,
+            69.4483,
+            92.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "<=30|success|baixa": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            44,
+            2,
+            10,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            24.0,
+            0.0,
+            7.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.5455,
+            0.0,
+            0.7,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            30.8063,
+            6.1235,
+            13.5517,
+            6.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            53.1937,
+            35.8765,
+            36.4483,
+            35.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "failure": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            7,
+            6,
+            12,
+            19,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            3.0,
+            0.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.4286,
+            0.0,
+            0.0833,
+            0.1053,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            9.8063,
+            6.1235,
+            7.5517,
+            8.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            37.1937,
+            39.8765,
+            44.4483,
+            50.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "nonexistent": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            2,
+            5,
+            4,
+            7,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            2.0,
+            1.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.5,
+            0.4,
+            0.25,
+            0.5714,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            7.8063,
+            8.1235,
+            7.5517,
+            10.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            34.1937,
+            36.8765,
+            36.4483,
+            36.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        },
+        "success": {
+          "policy": "ThompsonSampling",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            0,
+            30,
+            3,
+            3,
+            6,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            24.0,
+            1.0,
+            2.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.8,
+            0.3333,
+            0.6667,
+            0.3333,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "prior": {
+            "alpha0": [
+              2.5,
+              6.8063,
+              6.1235,
+              6.5517,
+              6.8548,
+              0.04,
+              0.04,
+              1.4815,
+              0.04,
+              0.04
+            ],
+            "beta0": [
+              37.5,
+              33.1937,
+              33.8765,
+              33.4483,
+              33.1452,
+              39.96,
+              39.96,
+              38.5185,
+              39.96,
+              39.96
+            ]
+          },
+          "alphas": [
+            2.5,
+            30.8063,
+            7.1235,
+            8.5517,
+            8.8548,
+            0.04,
+            0.04,
+            1.4815,
+            0.04,
+            0.04
+          ],
+          "betas": [
+            37.5,
+            39.1937,
+            35.8765,
+            34.4483,
+            37.1452,
+            39.96,
+            39.96,
+            38.5185,
+            39.96,
+            39.96
+          ]
+        }
+      }
+    },
+    "epsilon_greedy": {
+      "policy": "EpsilonGreedy",
+      "segments": {
+        "31-45|failure|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            103,
+            171,
+            3,
+            3,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0
+          ],
+          "rewards": [
+            7.0,
+            20.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.068,
+            0.117,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|failure|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            66,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            6.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0909,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|nonexistent|alta": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            156,
+            0,
+            1,
+            2,
+            2,
+            2,
+            0,
+            1,
+            2,
+            2
+          ],
+          "rewards": [
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0641,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|nonexistent|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            117,
+            1188,
+            24,
+            15,
+            6,
+            47,
+            14,
+            26,
+            15,
+            13
+          ],
+          "rewards": [
+            8.0,
+            126.0,
+            1.0,
+            0.0,
+            0.0,
+            3.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.0684,
+            0.1061,
+            0.0417,
+            0.0,
+            0.0,
+            0.0638,
+            0.0,
+            0.0385,
+            0.0,
+            0.0769
+          ]
+        },
+        "31-45|nonexistent|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            641,
+            7,
+            4,
+            20,
+            3,
+            3,
+            4,
+            7,
+            0,
+            1
+          ],
+          "rewards": [
+            48.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0749,
+            0.0,
+            0.0,
+            0.05,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|success|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            16,
+            29,
+            35,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ],
+          "rewards": [
+            8.0,
+            20.0,
+            21.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.5,
+            0.6897,
+            0.6,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|failure|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            125,
+            2,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            13.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.104,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|failure|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            41,
+            0,
+            1,
+            2,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            8.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1951,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|nonexistent|alta": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            96,
+            2,
+            1,
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0312,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|nonexistent|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            683,
+            8,
+            11,
+            9,
+            3,
+            18,
+            3,
+            2,
+            5,
+            3
+          ],
+          "rewards": [
+            73.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1069,
+            0.0,
+            0.0909,
+            0.0,
+            0.0,
+            0.0556,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|nonexistent|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            309,
+            26,
+            2,
+            5,
+            0,
+            3,
+            1,
+            1,
+            4,
+            2
+          ],
+          "rewards": [
+            27.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0874,
+            0.0769,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|success|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            29,
+            0,
+            0,
+            23,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            15.0,
+            0.0,
+            0.0,
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.5172,
+            0.0,
+            0.0,
+            0.6957,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "60+|failure|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            30,
+            0,
+            0,
+            3,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            12.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.4,
+            0.0,
+            0.0,
+            0.3333,
+            0.3333,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "60+|nonexistent|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            49,
+            3,
+            6,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            17.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.3469,
+            0.3333,
+            0.3333,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "60+|success|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            24,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.6667,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|failure|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            67,
+            2,
+            32,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            11.0,
+            0.0,
+            5.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1642,
+            0.0,
+            0.1562,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|failure|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            30,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0667,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|nonexistent|alta": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            29,
+            0,
+            0,
+            1,
+            0,
+            14,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.069,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1429,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|nonexistent|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            220,
+            134,
+            5,
+            5,
+            91,
+            4,
+            2,
+            2,
+            1,
+            2
+          ],
+          "rewards": [
+            36.0,
+            31.0,
+            0.0,
+            0.0,
+            15.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1636,
+            0.2313,
+            0.0,
+            0.0,
+            0.1648,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|nonexistent|media": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            178,
+            0,
+            1,
+            6,
+            22,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            28.0,
+            0.0,
+            0.0,
+            1.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.1573,
+            0.0,
+            0.0,
+            0.1667,
+            0.1818,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|success|baixa": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            6,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1667,
+            0.0,
+            0.0
+          ]
+        },
+        "failure": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            32,
+            0,
+            0,
+            0,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0938,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "nonexistent": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            15,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            3.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.2,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "success": {
+          "policy": "EpsilonGreedy",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            35,
+            0,
+            1,
+            0,
+            22,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            14.0,
+            0.0,
+            0.0,
+            0.0,
+            15.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.4,
+            0.0,
+            0.0,
+            0.0,
+            0.6818,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "ucb1": {
+      "policy": "UCB1",
+      "segments": {
+        "31-45|failure|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            4,
+            4,
+            4,
+            4,
+            5,
+            3,
+            4,
+            3,
+            3,
+            3
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            2.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.25,
+            0.0,
+            0.25,
+            0.4,
+            0.0,
+            0.25,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|failure|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.5,
+            0.0,
+            0.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|nonexistent|alta": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            20,
+            17,
+            18,
+            15,
+            15,
+            17,
+            23,
+            15,
+            15,
+            15
+          ],
+          "rewards": [
+            3.0,
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            1.0,
+            5.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.15,
+            0.0588,
+            0.1111,
+            0.0,
+            0.0,
+            0.0588,
+            0.2174,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "31-45|nonexistent|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            142,
+            142,
+            166,
+            156,
+            146,
+            97,
+            109,
+            128,
+            101,
+            113
+          ],
+          "rewards": [
+            14.0,
+            14.0,
+            21.0,
+            18.0,
+            15.0,
+            2.0,
+            5.0,
+            10.0,
+            3.0,
+            6.0
+          ],
+          "estimated_means": [
+            0.0986,
+            0.0986,
+            0.1265,
+            0.1154,
+            0.1027,
+            0.0206,
+            0.0459,
+            0.0781,
+            0.0297,
+            0.0531
+          ]
+        },
+        "31-45|nonexistent|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            43,
+            55,
+            46,
+            41,
+            58,
+            35,
+            38,
+            35,
+            38,
+            41
+          ],
+          "rewards": [
+            3.0,
+            8.0,
+            4.0,
+            2.0,
+            9.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            2.0
+          ],
+          "estimated_means": [
+            0.0698,
+            0.1455,
+            0.087,
+            0.0488,
+            0.1552,
+            0.0,
+            0.0263,
+            0.0,
+            0.0263,
+            0.0488
+          ]
+        },
+        "31-45|success|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            0.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "46-60|failure|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.5,
+            0.0,
+            0.0,
+            0.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|failure|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "46-60|nonexistent|alta": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            10,
+            10,
+            12,
+            10,
+            10,
+            11,
+            13,
+            10,
+            11,
+            11
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            2.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.0833,
+            0.0,
+            0.0,
+            0.0909,
+            0.1538,
+            0.0,
+            0.0909,
+            0.0909
+          ]
+        },
+        "46-60|nonexistent|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            64,
+            58,
+            61,
+            74,
+            65,
+            55,
+            46,
+            58,
+            52,
+            61
+          ],
+          "rewards": [
+            6.0,
+            4.0,
+            5.0,
+            10.0,
+            7.0,
+            3.0,
+            0.0,
+            4.0,
+            2.0,
+            5.0
+          ],
+          "estimated_means": [
+            0.0938,
+            0.069,
+            0.082,
+            0.1351,
+            0.1077,
+            0.0545,
+            0.0,
+            0.069,
+            0.0385,
+            0.082
+          ]
+        },
+        "46-60|nonexistent|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            19,
+            24,
+            27,
+            24,
+            22,
+            21,
+            21,
+            24,
+            24,
+            19
+          ],
+          "rewards": [
+            0.0,
+            2.0,
+            4.0,
+            2.0,
+            1.0,
+            1.0,
+            1.0,
+            2.0,
+            2.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0833,
+            0.1481,
+            0.0833,
+            0.0455,
+            0.0476,
+            0.0476,
+            0.0833,
+            0.0833,
+            0.0
+          ]
+        },
+        "46-60|success|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "60+|failure|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "60+|nonexistent|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            3,
+            3,
+            4,
+            2,
+            2,
+            3,
+            2,
+            2,
+            2,
+            2
+          ],
+          "rewards": [
+            1.0,
+            1.0,
+            3.0,
+            0.0,
+            0.0,
+            2.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.3333,
+            0.3333,
+            0.75,
+            0.0,
+            0.0,
+            0.6667,
+            0.5,
+            0.5,
+            0.5,
+            0.0
+          ]
+        },
+        "60+|success|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|failure|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "rewards": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|failure|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|nonexistent|alta": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            7,
+            7,
+            6,
+            8,
+            6,
+            8,
+            6,
+            6,
+            6,
+            6
+          ],
+          "rewards": [
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.1429,
+            0.0,
+            0.125,
+            0.0,
+            0.125,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "<=30|nonexistent|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            43,
+            56,
+            29,
+            43,
+            39,
+            32,
+            41,
+            31,
+            36,
+            36
+          ],
+          "rewards": [
+            6.0,
+            12.0,
+            0.0,
+            6.0,
+            4.0,
+            1.0,
+            5.0,
+            1.0,
+            3.0,
+            3.0
+          ],
+          "estimated_means": [
+            0.1395,
+            0.2143,
+            0.0,
+            0.1395,
+            0.1026,
+            0.0312,
+            0.122,
+            0.0323,
+            0.0833,
+            0.0833
+          ]
+        },
+        "<=30|nonexistent|media": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            13,
+            13,
+            13,
+            15,
+            17,
+            15,
+            16,
+            13,
+            15,
+            15
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            0.0,
+            1.0,
+            2.0,
+            1.0,
+            2.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            0.0,
+            0.0667,
+            0.1176,
+            0.0667,
+            0.125,
+            0.0,
+            0.0667,
+            0.0667
+          ]
+        },
+        "<=30|success|baixa": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            1.0,
+            1.0,
+            2.0,
+            2.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.5,
+            0.5,
+            1.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        "failure": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "rewards": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "estimated_means": [
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "nonexistent": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            1.0,
+            2.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.5,
+            1.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "success": {
+          "policy": "UCB1",
+          "arm_names": [
+            "cellular|mon",
+            "cellular|tue",
+            "cellular|wed",
+            "cellular|thu",
+            "cellular|fri",
+            "telephone|mon",
+            "telephone|tue",
+            "telephone|wed",
+            "telephone|thu",
+            "telephone|fri"
+          ],
+          "counts": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "rewards": [
+            0.0,
+            2.0,
+            1.0,
+            1.0,
+            2.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "estimated_means": [
+            0.0,
+            1.0,
+            0.5,
+            0.5,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      }
+    }
+  },
+  "baseline": {
+    "policy": "Baseline",
+    "fixed_arm": "telephone|mon"
+  }
+}

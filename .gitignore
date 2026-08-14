@@ -18,30 +18,28 @@ build/
 venv/
 env/
 
-# Dados sensíveis e grandes (não versionar)
-data/kaggle/*.csv
-data/kaggle/*.parquet
-data/processed/*.parquet
-data/processed/*.csv
-# Manter apenas arquivos de schema/README nos dados
-!data/kaggle/README.md
-!data/processed/schema.json
-!data/synthetic_enrichment/schema.json
-!data/golden_set/evaluation_cases.jsonl
+# Dados
+# A base Kaggle (bank-additional-full.csv, CC BY 4.0) É versionada: permite
+# reproduzir o treino e garante que o serviço em nuvem sirva números reais, e
+# não a amostra de smoke-test. A licença autoriza redistribuição com atribuição,
+# registrada no README.
 
-# Modelos binários grandes
+# MLflow: o banco de tracking é local por execução
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Modelos binários grandes (models/policies.json É versionado — é o artefato
+# servido em produção, treinado offline)
 *.pkl
 *.joblib
 *.pt
 *.pth
 *.h5
-mlruns/
-mlartifacts/
 
 # Logs
 logs/
 *.log
-*.jsonl.bak
 
 # Jupyter
 .ipynb_checkpoints/
@@ -60,15 +58,9 @@ logs/
 htmlcov/
 coverage.xml
 
-# Mypy
+# Ferramentas
 .mypy_cache/
-
-# Ruff
 .ruff_cache/
-
-# Azure
-.azure/
-azure-deploy-output.json
 
 # Temporários
 tmp/

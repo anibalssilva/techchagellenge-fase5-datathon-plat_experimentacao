@@ -1,21 +1,28 @@
+# Deploy dos dois serviços no Render.
+#
+# O build NÃO retreina: models/policies.json é versionado, treinado offline
+# sobre a base Kaggle. É a separação padrão de MLOps — treino é batch, deploy
+# serve o artefato — e evita que a instância gratuita (0.1 CPU) esgote o tempo
+# de build refazendo 5 seeds × 3 políticas sobre 41 mil eventos.
+#
+# Para retreinar: `python -m src.train` localmente e commitar o policies.json.
+
 services:
-  # API de decisão (Etapa 5) — serve a política treinada.
   - type: web
     name: nudgefinance-api
     runtime: python
     pythonVersion: "3.11"
-    buildCommand: pip install -e . && python -m src.train
+    buildCommand: pip install -e .
     startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHONUNBUFFERED
         value: true
 
-  # Plataforma de experimentação para o usuário final.
   - type: web
     name: nudgefinance-app
     runtime: python
     pythonVersion: "3.11"
-    buildCommand: pip install -e ".[app]" && python -m src.train
+    buildCommand: pip install -e ".[app]"
     startCommand: streamlit run app/streamlit_app.py --server.port $PORT --server.address 0.0.0.0
     envVars:
       - key: PYTHONUNBUFFERED

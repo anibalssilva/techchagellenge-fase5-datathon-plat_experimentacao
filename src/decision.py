@@ -1,13 +1,17 @@
 """
 NudgeFinance — núcleo de decisão compartilhado.
 
-Concentra a leitura da política treinada (models/policy.json) e a regra de
-recomendação usada tanto pela API (api/main.py) quanto pela interface
-Streamlit (app/streamlit_app.py). Manter uma única implementação evita que o
-guardrail de fadiga e o serving do posterior divirjam entre os dois canais.
+Concentra a leitura das políticas treinadas (models/policies.json) e a regra de
+recomendação usada tanto pela API (api/main.py) quanto pela plataforma de
+experimentação (app/streamlit_app.py). Uma única implementação evita que o
+guardrail e o serving do posterior divirjam entre os dois canais.
 
-Posicionamento responsável: apoio à decisão de comunicação — não recomenda
-comprar/vender/manter produtos financeiros.
+Serving em modo explotação: usa a média do posterior, determinística e
+auditável. Em produção online, a amostragem Thompson substituiria essa linha
+para manter exploração contínua — a diferença está isolada em `_score`.
+
+Posicionamento responsável: apoio à decisão de comunicação. Não recomenda
+comprar, vender ou manter produto financeiro algum.
 """
 
 from __future__ import annotations
@@ -17,71 +21,162 @@ from pathlib import Path
 
 import numpy as np
 
-POLICY_PATH = Path(__file__).resolve().parents[1] / "models" / "policy.json"
+from src.segments import resolve_segment, segment_key
 
-# A partir de quantos contatos na campanha atual o guardrail de fadiga age.
-FATIGUE_THRESHOLD = 6
+POLICIES_PATH = Path(__file__).resolve().parents[1] / "models" / "policies.json"
+
+# Guardrail de fadiga de contato — limiar derivado do log, não arbitrado.
+# Na base Kaggle a conversão cai monotonicamente com `campaign`: 13,0% no
+# primeiro contato contra 4,3% no oitavo. Em 8 contatos a taxa esperada passa a
+# ser inferior a METADE da taxa global (11,3%), ponto a partir do qual insistir
+# não se justifica e o sistema recomenda suprimir o contato.
+FATIGUE_SUPPRESS_THRESHOLD = 8
+
+DEFAULT_POLICY = "thompson_sampling"
 
 
 class PolicyUnavailable(RuntimeError):
-    """A política treinada não está disponível em disco."""
+    """As políticas treinadas não estão disponíveis em disco."""
 
 
-def load_policy(path: Path | None = None) -> dict:
-    p = path or POLICY_PATH
+def load_policies(path: Path | None = None) -> dict:
+    p = path or POLICIES_PATH
     if not p.exists():
         raise PolicyUnavailable(
-            "Política não treinada. Execute `python -m src.train` antes."
+            "Políticas não treinadas. Execute `python -m src.train` antes."
         )
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def recommend(policy: dict, *, campaign: int = 1, poutcome: str = "nonexistent") -> dict:
-    """Recomenda braço (canal|dia) a partir do posterior Beta treinado.
+def available_policies(bundle: dict) -> list[str]:
+    return list(bundle["policies"])
 
-    Serving em modo explotação: usa a média do posterior — determinístico e
-    auditável. Em produção online, a amostragem Thompson substituiria esta
-    linha para manter exploração contínua.
-    """
-    alphas = np.asarray(policy["alphas"], dtype=float)
-    betas = np.asarray(policy["betas"], dtype=float)
-    samples = alphas / (alphas + betas)
 
-    reason_codes: list[str] = []
+def _segment_snapshot(bundle: dict, policy: str, seg_key: str) -> tuple[str, dict]:
+    """Resolve o segmento (com fallback hierárquico) e devolve seu snapshot."""
+    segmentos = bundle["policies"][policy]["segments"]
+    efetivo = resolve_segment(seg_key, segmentos)
+    return efetivo, segmentos[efetivo]
 
-    # Guardrail: fadiga de contato — muitos contatos na campanha atual
-    # restringem a recomendação ao canal menos intrusivo disponível.
-    guardrail_ativo = campaign >= FATIGUE_THRESHOLD
-    if guardrail_ativo:
-        cellular_idx = [
-            i for i, n in enumerate(policy["arm_names"]) if n.startswith("cellular")
-        ]
-        masked = np.full_like(samples, -np.inf)
-        masked[cellular_idx] = samples[cellular_idx]
-        samples = masked
-        reason_codes.append(
-            f"GUARDRAIL_FADIGA_CONTATO: {campaign} contatos nesta campanha — "
-            "restrito a canal cellular"
+
+def _score(snapshot: dict) -> np.ndarray:
+    """Pontuação por braço no serving. Média do posterior — determinístico."""
+    return np.asarray(snapshot["estimated_means"], dtype=float)
+
+
+def recommend(bundle: dict, *, age: int, poutcome: str = "nonexistent",
+              campaign: int = 1, policy: str = DEFAULT_POLICY) -> dict:
+    """Recomenda canal × dia para um cliente, sob uma política escolhida."""
+    if policy not in bundle["policies"]:
+        raise KeyError(
+            f"Política '{policy}' não existe. Disponíveis: {available_policies(bundle)}"
         )
 
-    arm = int(np.argmax(samples))
-    channel, day = policy["arm_names"][arm].split("|")
+    chave = segment_key(age, poutcome, campaign)
+    efetivo, snap = _segment_snapshot(bundle, policy, chave)
+
+    reason_codes: list[str] = []
+    if efetivo != chave:
+        reason_codes.append(
+            f"SEGMENTO_COLAPSADO: '{chave}' tem volume insuficiente para posterior "
+            f"próprio; decidido pelo segmento '{efetivo}'"
+        )
+    else:
+        reason_codes.append(f"SEGMENTO: {efetivo}")
+
+    # ── Guardrail de fadiga: suprime o contato, não troca o canal ──
+    # Trocar de canal seria inócuo (celular domina o ranking em todos os
+    # segmentos, então mascarar telefone nunca muda o argmax). Suprimir é a
+    # ação que corresponde ao que "fadiga" significa.
+    if campaign >= FATIGUE_SUPPRESS_THRESHOLD:
+        reason_codes.append(
+            f"GUARDRAIL_FADIGA: {campaign} contatos nesta campanha — conversão "
+            f"esperada abaixo de metade da taxa global; contato suprimido"
+        )
+        return {
+            "policy": policy,
+            "segment_requested": chave,
+            "segment_effective": efetivo,
+            "action": "suppress",
+            "recommended_arm": None,
+            "channel": None,
+            "day_of_week": None,
+            "estimated_conversion": None,
+            "guardrail_triggered": True,
+            "reason_codes": reason_codes,
+            "disclaimer": DISCLAIMER,
+        }
+
+    scores = _score(snap)
+    arm = int(np.argmax(scores))
+    nome = snap["arm_names"][arm]
+    canal, dia = nome.split("|")
 
     reason_codes.append(
-        f"TS_POSTERIOR: Beta({alphas[arm]:.0f},{betas[arm]:.0f}) — "
-        f"conv. estimada {policy['estimated_means'][arm]:.2%}"
+        f"POSTERIOR: {nome} com conversão estimada {scores[arm]:.2%} "
+        f"({snap['counts'][arm]} seleções no replay)"
     )
     if poutcome == "success":
         reason_codes.append("CONTEXTO: sucesso em campanha anterior (propensão elevada)")
+    if campaign >= FATIGUE_SUPPRESS_THRESHOLD - 3:
+        reason_codes.append(
+            f"ATENÇÃO: {campaign} contatos — a {FATIGUE_SUPPRESS_THRESHOLD}º "
+            "abordagem o guardrail suprime o contato"
+        )
 
     return {
-        "recommended_arm": policy["arm_names"][arm],
-        "channel": channel,
-        "day_of_week": day,
-        "estimated_conversion": float(policy["estimated_means"][arm]),
-        "guardrail_triggered": guardrail_ativo,
+        "policy": policy,
+        "segment_requested": chave,
+        "segment_effective": efetivo,
+        "action": "contact",
+        "recommended_arm": nome,
+        "channel": canal,
+        "day_of_week": dia,
+        "estimated_conversion": round(float(scores[arm]), 4),
+        "guardrail_triggered": False,
         "reason_codes": reason_codes,
-        "disclaimer": (
-            "Apoio à decisão de comunicação; não constitui recomendação de investimento."
-        ),
+        "disclaimer": DISCLAIMER,
     }
+
+
+def compare(bundle: dict, *, age: int, poutcome: str = "nonexistent",
+            campaign: int = 1) -> dict:
+    """Decisão de TODAS as políticas para o mesmo cliente, lado a lado.
+
+    É o núcleo da plataforma de experimentação: expõe onde as políticas
+    divergem para um mesmo perfil, tornando o trade-off entre exploração e
+    explotação observável em vez de abstrato.
+    """
+    saida = {
+        p: recommend(bundle, age=age, poutcome=poutcome, campaign=campaign, policy=p)
+        for p in available_policies(bundle)
+    }
+
+    # Baseline entra na comparação como a regra fixa legada, sem personalização.
+    regra = bundle["baseline"]["fixed_arm"]
+    canal, dia = regra.split("|")
+    saida["baseline"] = {
+        "policy": "baseline",
+        "segment_requested": segment_key(age, poutcome, campaign),
+        "segment_effective": "—",
+        "action": "contact",
+        "recommended_arm": regra,
+        "channel": canal,
+        "day_of_week": dia,
+        "estimated_conversion": bundle["metrics"]["baseline"],
+        "guardrail_triggered": False,
+        "reason_codes": [f"REGRA_FIXA: sempre {regra}, sem personalização"],
+        "disclaimer": DISCLAIMER,
+    }
+
+    bracos = {v["recommended_arm"] for v in saida.values() if v["recommended_arm"]}
+    saida["_meta"] = {
+        "distinct_arms": len(bracos),
+        "policies_diverge": len(bracos) > 1,
+    }
+    return saida
+
+
+DISCLAIMER = (
+    "Apoio à decisão de comunicação; não constitui recomendação de investimento."
+)

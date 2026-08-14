@@ -1,14 +1,20 @@
 """
-NudgeFinance — Etapa 3 (Baseline vs Adaptativo) + Etapa 7 (MLflow).
+NudgeFinance — Etapa 3 (baseline vs. adaptativo) + Etapa 7 (MLflow).
 
-Executa a avaliação off-policy por replay sobre a base Kaggle preparada,
-compara Baseline determinístico, Epsilon-Greedy, UCB1 e Thompson Sampling,
-registra parâmetros e métricas no MLflow (local, ./mlruns) e persiste o
-posterior do Thompson Sampling em models/policy.json para a API (Etapa 5).
+Treina uma política por (algoritmo × segmento) sobre a base Kaggle, avalia por
+offline replay, registra parâmetros e métricas no MLflow e persiste os
+posteriors em models/policies.json para consumo pela API (Etapa 5) e pela
+plataforma de experimentação.
+
+Baseline: a REGRA FIXA legada — abordar todo mundo por telefone fixo na
+segunda-feira, sem personalização. É o contrafactual honesto (o que a
+instituição fazia antes), e não um guloso que já observou o log inteiro:
+comparar o adaptativo contra um guloso mede apenas o custo da exploração num
+ambiente estacionário, o que não é a pergunta de negócio.
 
 Uso:
     python -m src.train
-    mlflow ui   # para inspecionar os experimentos em http://127.0.0.1:5000
+    mlflow ui   # http://127.0.0.1:5000
 """
 
 from __future__ import annotations
@@ -18,112 +24,208 @@ from pathlib import Path
 
 import numpy as np
 
-from src.bandits import (UCB1, Baseline, EpsilonGreedy, ThompsonSampling,
-                         replay_evaluation)
+from src.bandits import (UCB1, Baseline, EpsilonGreedy, SegmentedBandit,
+                         ThompsonSampling, replay_evaluation,
+                         replay_evaluation_segmented)
 from src.prepare_data import ARM_NAMES, load_dataset, prepare
+from src.segments import (MIN_SEGMENT_EVENTS, assign_segments, describe_segments,
+                          segment_catalog)
 
-MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+ROOT = Path(__file__).resolve().parents[1]
+MODELS_DIR = ROOT / "models"
 
 try:
     import mlflow
     MLFLOW_OK = True
-except ImportError:  # permite smoke-test sem MLflow instalado
+except ImportError:
     MLFLOW_OK = False
 
-
-# Regra fixa institucional (legado pré-personalização): ligar por telefone
-# fixo na segunda-feira — exemplo direto do enunciado ("oferecer sempre o
-# mesmo produto"/abordagem). É o contrafactual do que a instituição fazia
-# antes da experimentação adaptativa.
+# Regra fixa institucional pré-personalização.
 LEGACY_RULE = "telephone|mon"
 
+POLICIES = {
+    "thompson_sampling": (ThompsonSampling, {"alpha0": 1.0, "beta0": 1.0}),
+    "epsilon_greedy": (EpsilonGreedy, {"epsilon": 0.1}),
+    "ucb1": (UCB1, {"c": 1.0}),
+}
 
-def run(seed: int = 42, epsilon: float = 0.1, ucb_c: float = 1.0,
-        alpha0: float = 1.0, beta0: float = 1.0, n_seeds: int = 5) -> dict:
-    df = prepare(load_dataset())
+N_SEEDS = 5
+SEED = 42
+
+# Força do prior hierárquico, em pseudo-observações por braço. Um segmento
+# precisa acumular evidência da ordem de KAPPA para se afastar da política
+# global. Calibrado contra o volume por célula: com ~4.100 eventos casados e
+# 24 segmentos × 10 braços, a célula mediana tem poucas dezenas de observações,
+# então um prior fraco deixaria o posterior dominado por ruído amostral.
+KAPPA_PRIOR = 40.0
+
+
+def _prior_global(df, n_arms: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """Posterior global (todos os segmentos juntos) convertido em prior por braço.
+
+    Primeiro estágio do shrinkage hierárquico: estima a taxa de conversão de
+    cada braço sobre o log inteiro e devolve Beta(kappa·p, kappa·(1-p)). Um
+    segmento sem dados próprios decide exatamente como a política global; um
+    segmento com evidência suficiente sobrepõe esse prior.
+    """
+    emb = df.sample(frac=1.0, random_state=seed).reset_index(drop=True)
+    g = ThompsonSampling(n_arms, arm_names=ARM_NAMES, seed=seed)
+    replay_evaluation(g, emb["logged_arm"].to_numpy(), emb["reward"].to_numpy())
+    p = np.clip(g.estimated_means, 1e-3, 1 - 1e-3)
+    return KAPPA_PRIOR * p, KAPPA_PRIOR * (1 - p)
+
+
+def run(seed: int = SEED, n_seeds: int = N_SEEDS) -> dict:
+    df = assign_segments(prepare(load_dataset()))
+    segmentos = segment_catalog(df)
     n_arms = len(ARM_NAMES)
     fixed_arm = ARM_NAMES.index(LEGACY_RULE)
+    fonte = df.attrs.get("source", "kaggle")
 
-    def build_policies(s: int) -> dict:
-        return {
-            "baseline": Baseline(n_arms, fixed_arm=fixed_arm, arm_names=ARM_NAMES, seed=s),
-            "epsilon_greedy": EpsilonGreedy(n_arms, epsilon=epsilon, arm_names=ARM_NAMES, seed=s),
-            "ucb1": UCB1(n_arms, c=ucb_c, arm_names=ARM_NAMES, seed=s),
-            "thompson_sampling": ThompsonSampling(n_arms, alpha0=alpha0, beta0=beta0,
-                                                  arm_names=ARM_NAMES, seed=s),
-        }
+    print(f"Fonte: {fonte} | eventos: {len(df):,}".replace(",", "."))
+    print(f"Braços: {n_arms} | segmentos treinados: {len(segmentos)}")
+    print(f"Regra fixa (baseline): {LEGACY_RULE}\n")
 
     params = {
-        "n_arms": n_arms, "n_events": len(df), "n_seeds": n_seeds,
+        "n_arms": n_arms,
+        "n_events": len(df),
+        "n_segments": len(segmentos),
+        "n_seeds": n_seeds,
         "baseline_fixed_arm": LEGACY_RULE,
-        "epsilon": epsilon, "ucb_c": ucb_c,
-        "ts_prior_alpha0": alpha0, "ts_prior_beta0": beta0,
-        "eval_method": "offline_replay",
+        "epsilon": POLICIES["epsilon_greedy"][1]["epsilon"],
+        "ucb_c": POLICIES["ucb1"][1]["c"],
+        "ts_prior_alpha0": POLICIES["thompson_sampling"][1]["alpha0"],
+        "ts_prior_beta0": POLICIES["thompson_sampling"][1]["beta0"],
+        "min_segment_events": MIN_SEGMENT_EVENTS,
+        "eval_method": "offline_replay_segmented",
         "dataset": "kaggle:henriqueyamahata/bank-marketing",
+        "dataset_source": fonte,
         "leakage_dropped": "duration",
     }
 
-    # Avaliação em múltiplas seeds (replay é estocástico) e média das taxas.
-    acc: dict[str, list] = {}
-    last_policies = None
+    resultados: dict[str, dict] = {}
+    ultimos: dict[str, SegmentedBandit] = {}
+
+    for nome, (cls, kwargs) in POLICIES.items():
+        taxas, casados = [], []
+        for s in range(seed, seed + n_seeds):
+            emb = df.sample(frac=1.0, random_state=s).reset_index(drop=True)
+            kw = dict(kwargs)
+            if cls is ThompsonSampling:
+                # Shrinkage hierárquico: prior de cada segmento = posterior
+                # global. Só o TS tem posterior explícito para receber isso.
+                a0, b0 = _prior_global(df, n_arms, s)
+                kw.update(alpha0=a0, beta0=b0)
+            sb = SegmentedBandit(segmentos, n_arms, cls,
+                                 arm_names=ARM_NAMES, seed=s, **kw)
+            r = replay_evaluation_segmented(
+                sb, emb["segment_effective"].to_numpy(),
+                emb["logged_arm"].to_numpy(), emb["reward"].to_numpy(),
+            )
+            taxas.append(r["conversion_rate"])
+            casados.append(r["matched_events"])
+            ultimos[nome] = sb
+        resultados[nome] = _agrega(taxas, casados)
+
+    # Baseline: regra fixa, sem segmentação (não personaliza por definição).
+    taxas, casados = [], []
     for s in range(seed, seed + n_seeds):
-        shuffled = df.sample(frac=1.0, random_state=s).reset_index(drop=True)
-        logged_arms = shuffled["logged_arm"].to_numpy()
-        rewards = shuffled["reward"].to_numpy()
-        pols = build_policies(s)
-        for name, policy in pols.items():
-            res = replay_evaluation(policy, logged_arms, rewards)
-            acc.setdefault(name, []).append(res)
-        last_policies = pols
+        emb = df.sample(frac=1.0, random_state=s).reset_index(drop=True)
+        b = Baseline(n_arms, fixed_arm=fixed_arm, arm_names=ARM_NAMES, seed=s)
+        r = replay_evaluation(b, emb["logged_arm"].to_numpy(),
+                              emb["reward"].to_numpy())
+        taxas.append(r["conversion_rate"])
+        casados.append(r["matched_events"])
+    resultados["baseline"] = _agrega(taxas, casados)
 
-    results = {}
-    for name, runs in acc.items():
-        rates = [r["conversion_rate"] for r in runs]
-        results[name] = {
-            "conversion_rate": round(float(np.mean(rates)), 4),
-            "conversion_rate_std": round(float(np.std(rates)), 4),
-            "matched_events": int(np.mean([r["matched_events"] for r in runs])),
-        }
-        print(f"{name:<18} conversao={results[name]['conversion_rate']:.4f} "
-              f"± {results[name]['conversion_rate_std']:.4f} "
-              f"(eventos casados médios={results[name]['matched_events']})")
-    policies = last_policies
+    for nome, r in resultados.items():
+        print(f"{nome:<20} conversao={r['conversion_rate']:.4f} "
+              f"± {r['conversion_rate_std']:.4f} "
+              f"(eventos casados médios={r['matched_events']})")
 
-    uplift = results["thompson_sampling"]["conversion_rate"] - \
-        results["baseline"]["conversion_rate"]
-    print(f"\nUplift Thompson vs Baseline: {uplift:+.4f} "
-          f"({uplift / max(results['baseline']['conversion_rate'], 1e-9):+.1%} relativo)")
+    base = resultados["baseline"]["conversion_rate"]
+    ts = resultados["thompson_sampling"]["conversion_rate"]
+    uplift = ts - base
+    rel = uplift / max(base, 1e-9)
+    print(f"\nUplift Thompson vs. regra fixa: {uplift:+.4f} ({rel:+.1%} relativo)")
 
-    # ----- Etapa 7: tracking MLflow -----
-    # O tracking é observabilidade, não pré-requisito da política: versões
-    # recentes do MLflow recusam o backend de arquivos (./mlruns) e o ambiente
-    # de deploy é efêmero, então uma falha aqui não pode derrubar o treino.
+    if ts <= base:
+        print("\n[ATENÇÃO] O adaptativo NÃO superou o baseline. "
+              "A Etapa 3 do desafio exige que supere — investigar antes de seguir.")
+
+    # ----- persiste as políticas para a API e a plataforma -----
+    # Antes do MLflow: a política é o entregável, o tracking é observabilidade.
+    MODELS_DIR.mkdir(exist_ok=True)
+    saida = {
+        "schema_version": "2.0.0",
+        "arm_names": ARM_NAMES,
+        "segments": segmentos,
+        "params": params,
+        "metrics": {k: v["conversion_rate"] for k, v in resultados.items()},
+        "metrics_full": resultados,
+        "uplift_ts_vs_baseline": round(uplift, 4),
+        "uplift_ts_vs_baseline_rel": round(rel, 4),
+        "segment_profile": describe_segments(df).to_dict("records"),
+        "policies": {n: sb.snapshot() for n, sb in ultimos.items()},
+        "baseline": {"policy": "Baseline", "fixed_arm": LEGACY_RULE},
+    }
+    (MODELS_DIR / "policies.json").write_text(
+        json.dumps(saida, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(f"Políticas salvas em {MODELS_DIR / 'policies.json'}")
+
+    # ----- Etapa 7: MLflow (best-effort; não é pré-requisito do treino) -----
     if MLFLOW_OK:
         try:
-            mlflow.set_tracking_uri("file:" + str(Path(__file__).resolve().parents[1] / "mlruns"))
+            # Backend sqlite, não file store: a partir do MLflow 3.x o backend
+            # de arquivos ('./mlruns') entrou em modo de manutenção e recusa
+            # escrita. `mlflow ui --backend-store-uri sqlite:///mlflow.db`
+            # abre estes mesmos runs.
+            mlflow.set_tracking_uri(f"sqlite:///{(ROOT / 'mlflow.db').as_posix()}")
             mlflow.set_experiment("nudgefinance-datathon")
-            with mlflow.start_run(run_name="replay_comparison"):
+            with mlflow.start_run(run_name="replay_segmentado"):
                 mlflow.log_params(params)
-                for name, res in results.items():
-                    mlflow.log_metric(f"{name}_conversion_rate", res["conversion_rate"])
-                    mlflow.log_metric(f"{name}_matched_events", res["matched_events"])
+                for nome, r in resultados.items():
+                    mlflow.log_metric(f"{nome}_conversion_rate", r["conversion_rate"])
+                    mlflow.log_metric(f"{nome}_conversion_std", r["conversion_rate_std"])
+                    mlflow.log_metric(f"{nome}_matched_events", r["matched_events"])
                 mlflow.log_metric("uplift_ts_vs_baseline", uplift)
-            print("Métricas registradas no MLflow (./mlruns). Rode `mlflow ui` para ver.")
-        except Exception as exc:  # noqa: BLE001 — tracking é best-effort
-            print(f"[aviso] MLflow indisponível ({exc.__class__.__name__}: {exc}) — "
+                mlflow.log_metric("uplift_ts_vs_baseline_rel", rel)
+                mlflow.log_artifact(str(MODELS_DIR / "policies.json"))
+            print("Métricas registradas no MLflow (mlflow.db). "
+                  "Veja com: mlflow ui --backend-store-uri sqlite:///mlflow.db")
+        except Exception as exc:  # noqa: BLE001 — tracking é observabilidade
+            print(f"[aviso] MLflow indisponível ({exc.__class__.__name__}) — "
                   "métricas não registradas; treino segue normalmente.")
     else:
         print("[aviso] mlflow não instalado — métricas não registradas.")
 
-    # ----- persiste política aprendida para a API (Etapa 5) -----
-    MODELS_DIR.mkdir(exist_ok=True)
-    snapshot = policies["thompson_sampling"].snapshot()
-    snapshot["params"] = params
-    snapshot["metrics"] = {k: v["conversion_rate"] for k, v in results.items()}
-    (MODELS_DIR / "policy.json").write_text(json.dumps(snapshot, indent=2))
-    print(f"Política salva em {MODELS_DIR / 'policy.json'}")
+    _imprime_grade(saida, segmentos)
+    return saida
 
-    return {"params": params, "results": results, "uplift": uplift}
+
+def _agrega(taxas: list[float], casados: list[int]) -> dict:
+    media = float(np.mean(taxas))
+    return {
+        "conversion_rate": round(media, 4),
+        "conversion_rate_std": round(float(np.std(taxas)), 4),
+        "matched_events": int(np.mean(casados)),
+    }
+
+
+def _imprime_grade(saida: dict, segmentos: list[str]) -> None:
+    """Grade segmento × política — a evidência visual de que o contexto age."""
+    print("\nMelhor braço por segmento × política:")
+    algos = list(saida["policies"])
+    larg = max(len(s) for s in segmentos) + 2
+    print(" " * larg + "".join(f"{a:<20}" for a in algos))
+    for seg in segmentos:
+        linha = f"{seg:<{larg}}"
+        for a in algos:
+            snap = saida["policies"][a]["segments"][seg]
+            melhor = int(np.argmax(snap["estimated_means"]))
+            linha += f"{snap['arm_names'][melhor]:<20}"
+        print(linha)
 
 
 if __name__ == "__main__":

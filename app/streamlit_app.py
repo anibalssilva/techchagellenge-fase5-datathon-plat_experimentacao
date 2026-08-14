@@ -1,13 +1,13 @@
 """
-NudgeFinance — plataforma de experimentação para o usuário final.
+NudgeFinance — plataforma de experimentação adaptativa.
 
-Interface Streamlit sobre a política Thompson Sampling treinada em
-src/train.py. Permite submeter um perfil de cliente, obter a recomendação
-de canal × dia com reason codes, inspecionar o posterior aprendido por braço
-e comparar as políticas avaliadas por offline replay.
+Interface sobre as políticas treinadas em src/train.py. Permite submeter um
+perfil de cliente e ver, lado a lado, o que cada política decidiria — tornando
+observável o trade-off entre exploração e explotação que costuma ficar
+abstrato numa tabela de métricas.
 
-A decisão vem de src/decision.py — o mesmo núcleo que a API serve —, então
-o que se testa aqui é exatamente o que a API responde.
+A decisão vem de src/decision.py, o mesmo núcleo que a API serve: o que se
+testa aqui é exatamente o que o endpoint responde.
 
 Execução:
     streamlit run app/streamlit_app.py
@@ -24,172 +24,170 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.decision import FATIGUE_THRESHOLD, PolicyUnavailable, load_policy, recommend
+from src.decision import (FATIGUE_SUPPRESS_THRESHOLD, PolicyUnavailable,
+                          available_policies, compare, load_policies, recommend)
 
-# Paleta validada (modo claro): categórico slot 1/2, mais tinta de chrome.
+# Paleta validada contra a superfície clara (banda de luminosidade, piso de
+# croma, separação para daltonismo e contraste).
 AZUL, LARANJA = "#2a78d6", "#eb6834"
 TINTA_SEC, GRADE = "#52514e", "#e1e0d9"
 
-DIA_PT = {
-    "mon": "segunda-feira",
-    "tue": "terça-feira",
-    "wed": "quarta-feira",
-    "thu": "quinta-feira",
-    "fri": "sexta-feira",
-}
+DIA_PT = {"mon": "segunda", "tue": "terça", "wed": "quarta",
+          "thu": "quinta", "fri": "sexta"}
 CANAL_PT = {"cellular": "celular", "telephone": "telefone fixo"}
+POL_PT = {"thompson_sampling": "Thompson Sampling", "epsilon_greedy": "Epsilon-Greedy",
+          "ucb1": "UCB1", "baseline": "Baseline (regra fixa)"}
 
-POLITICA_PT = {
-    "baseline": "Baseline (regra fixa)",
-    "epsilon_greedy": "Epsilon-Greedy",
-    "ucb1": "UCB1",
-    "thompson_sampling": "Thompson Sampling",
+# Golden Set — 5 casos, como pede a Etapa 4.
+GOLDEN = {
+    "1 · Jovem digital": dict(age=26, poutcome="nonexistent", campaign=1),
+    "2 · Profissional com sucesso anterior": dict(age=34, poutcome="success", campaign=2),
+    "3 · Aposentado": dict(age=71, poutcome="nonexistent", campaign=2),
+    "4 · Cliente fatigado": dict(age=45, poutcome="failure", campaign=9),
+    "5 · Gestora sênior": dict(age=52, poutcome="success", campaign=3),
 }
-
-# Perfis do Golden Set (README, Etapa 4) — casos de teste com um clique.
-PERFIS = {
-    "Jovem digital": dict(age=26, job="student", marital="single",
-                          education="university.degree", poutcome="nonexistent", campaign=1),
-    "Profissional com sucesso anterior": dict(age=34, job="technician", marital="married",
-                                              education="professional.course",
-                                              poutcome="success", campaign=2),
-    "Aposentado": dict(age=71, job="retired", marital="married",
-                       education="basic.4y", poutcome="nonexistent", campaign=2),
-    "Cliente fatigado (8 contatos)": dict(age=45, job="admin.", marital="divorced",
-                                          education="high.school",
-                                          poutcome="failure", campaign=8),
-    "Gestora": dict(age=52, job="management", marital="married",
-                    education="university.degree", poutcome="success", campaign=3),
-}
-
-JOBS = ["admin.", "blue-collar", "entrepreneur", "housemaid", "management", "retired",
-        "self-employed", "services", "student", "technician", "unemployed", "unknown"]
-MARITALS = ["single", "married", "divorced", "unknown"]
-EDUCATIONS = ["basic.4y", "basic.6y", "basic.9y", "high.school", "illiterate",
-              "professional.course", "university.degree", "unknown"]
 POUTCOMES = ["nonexistent", "failure", "success"]
-
 
 st.set_page_config(page_title="NudgeFinance — Experimentação Adaptativa",
                    page_icon="🎯", layout="wide")
 
 
 @st.cache_data(show_spinner=False)
-def _policy() -> dict:
-    return load_policy()
+def _bundle() -> dict:
+    return load_policies()
 
 
 try:
-    policy = _policy()
+    B = _bundle()
 except PolicyUnavailable as exc:
-    st.error(f"{exc}\n\nRode `python -m src.train` para gerar `models/policy.json`.")
+    st.error(f"{exc}\n\nRode `python -m src.train` para gerar `models/policies.json`.")
     st.stop()
-
 
 st.title("🎯 NudgeFinance")
 st.caption(
     "Plataforma de experimentação adaptativa — Multi-Armed Bandit decide **como e quando** "
-    "abordar cada cliente (canal × dia da semana). Apoio à decisão de *comunicação*: "
-    "não recomenda comprar, vender ou manter produtos financeiros."
+    "abordar cada cliente (canal × dia da semana), com uma política por segmento. "
+    "Apoio à decisão de *comunicação*: não recomenda comprar, vender ou manter produtos."
 )
 
-aba_rec, aba_politica, aba_comp = st.tabs(
-    ["Recomendação", "Política aprendida", "Comparação de políticas"]
+t_dec, t_pol, t_perf = st.tabs(
+    ["Decisão e comparação", "Política aprendida", "Desempenho"]
 )
 
+# ─────────────────────── Decisão e comparação ───────────────────────
+with t_dec:
+    col_in, col_out = st.columns([1, 1.6], gap="large")
 
-# ─────────────────────────── Recomendação ───────────────────────────
-with aba_rec:
-    col_form, col_res = st.columns([1, 1.3], gap="large")
-
-    with col_form:
+    with col_in:
         st.subheader("Perfil do cliente")
-
-        perfil = st.selectbox(
-            "Carregar um caso do Golden Set",
-            ["— personalizado —", *PERFIS],
-            help="Perfis de teste do README (Etapa 4), incluindo o caso que aciona o guardrail.",
-        )
-        base = PERFIS.get(perfil, dict(age=34, job="technician", marital="married",
-                                       education="professional.course",
-                                       poutcome="nonexistent", campaign=1))
+        caso = st.selectbox("Golden Set", ["— personalizado —", *GOLDEN],
+                            help="Os 5 casos de teste exigidos na Etapa 4.")
+        base = GOLDEN.get(caso, dict(age=34, poutcome="nonexistent", campaign=1))
 
         age = st.slider("Idade", 18, 100, base["age"])
-        job = st.selectbox("Profissão", JOBS, index=JOBS.index(base["job"]))
-        marital = st.selectbox("Estado civil", MARITALS,
-                               index=MARITALS.index(base["marital"]))
-        education = st.selectbox("Escolaridade", EDUCATIONS,
-                                 index=EDUCATIONS.index(base["education"]))
         poutcome = st.selectbox("Resultado da campanha anterior", POUTCOMES,
                                 index=POUTCOMES.index(base["poutcome"]))
-        campaign = st.number_input("Contatos nesta campanha", 1, 50, base["campaign"],
-                                   help=f"A partir de {FATIGUE_THRESHOLD} o guardrail "
-                                        "de fadiga restringe o canal.")
+        campaign = st.number_input(
+            "Contatos nesta campanha", 1, 50, base["campaign"],
+            help=f"A partir de {FATIGUE_SUPPRESS_THRESHOLD} o guardrail suprime o contato.",
+        )
 
-    with col_res:
-        st.subheader("Recomendação")
-        r = recommend(policy, campaign=int(campaign), poutcome=poutcome)
+        st.divider()
+        st.caption(
+            "Idade, resultado anterior e fadiga definem o **segmento**; cada segmento "
+            "tem posterior próprio. Trocar qualquer um desses campos pode mudar a decisão."
+        )
 
-        # Hero: o par canal × dia é a decisão; `st.metric` trunca nomes longos
-        # de dia ("quarta-feira"), então vai como texto.
+    with col_out:
+        st.subheader("O que cada política decidiria")
+
+        cmp = compare(B, age=int(age), poutcome=poutcome, campaign=int(campaign))
+        meta = cmp.pop("_meta")
+
+        principal = cmp["thompson_sampling"]
         st.markdown(
-            f"<div style='font-size:2.3rem;line-height:1.2;font-weight:600;'>"
-            f"{CANAL_PT.get(r['channel'], r['channel'])}"
-            f"<span style='color:{TINTA_SEC};font-weight:400;'> · </span>"
-            f"{DIA_PT.get(r['day_of_week'], r['day_of_week'])}</div>"
-            f"<div style='color:{TINTA_SEC};font-size:0.9rem;margin-top:.2rem;'>"
-            f"braço <code>{r['recommended_arm']}</code></div>",
+            f"<div style='color:{TINTA_SEC};font-size:.82rem;'>segmento</div>"
+            f"<div style='font-family:ui-monospace,monospace;font-size:1rem;"
+            f"margin-bottom:14px;'>{principal['segment_effective']}</div>",
             unsafe_allow_html=True,
         )
-        st.metric("Conversão estimada do braço", f"{r['estimated_conversion']:.1%}")
 
-        if r["guardrail_triggered"]:
-            st.warning("⚠️ **Guardrail de fadiga acionado** — o cliente já recebeu "
-                       f"{campaign} contatos nesta campanha, então a escolha ficou "
-                       "restrita ao canal menos intrusivo.")
+        linhas = []
+        for nome, r in cmp.items():
+            if r["action"] == "suppress":
+                decisao, conv = "— suprimir contato —", None
+            else:
+                decisao = (f"{CANAL_PT.get(r['channel'], r['channel'])} · "
+                           f"{DIA_PT.get(r['day_of_week'], r['day_of_week'])}")
+                conv = r["estimated_conversion"]
+            linhas.append({
+                "política": POL_PT.get(nome, nome),
+                "decisão": decisao,
+                "braço": r["recommended_arm"] or "—",
+                "conversão estimada": conv,
+            })
+        st.dataframe(
+            pd.DataFrame(linhas).style.format(
+                {"conversão estimada": lambda v: "—" if pd.isna(v) else f"{v:.2%}"}
+            ),
+            use_container_width=True, hide_index=True,
+        )
 
-        st.markdown("**Reason codes**")
-        for rc in r["reason_codes"]:
+        if meta["policies_diverge"]:
+            st.info(
+                f"**As políticas divergem neste perfil** — {meta['distinct_arms']} braços "
+                "distintos. É exatamente o trade-off exploração × explotação: cada "
+                "algoritmo pondera de forma diferente a evidência acumulada."
+            )
+        else:
+            st.success(
+                "Todas as políticas convergiram para o mesmo braço — sinal de que a "
+                "evidência neste segmento é forte o bastante para não haver dúvida."
+            )
+
+        if principal["guardrail_triggered"]:
+            st.warning(
+                f"⚠️ **Guardrail de fadiga acionado.** Com {campaign} contatos, a conversão "
+                "esperada cai abaixo de metade da taxa global — o sistema recomenda "
+                "**não contatar**, em vez de insistir por outro canal."
+            )
+
+        st.markdown("**Reason codes — Thompson Sampling**")
+        for rc in principal["reason_codes"]:
             st.markdown(f"- `{rc}`")
+        st.caption(principal["disclaimer"])
 
-        st.caption(r["disclaimer"])
+        with st.expander("Resposta JSON (idêntica à do endpoint `POST /compare`)"):
+            st.json(cmp)
 
-        with st.expander("Resposta JSON (idêntica à do endpoint `POST /recommend`)"):
-            st.json(r)
-
-
-# ─────────────────────────── Política aprendida ───────────────────────────
-with aba_politica:
+# ─────────────────────── Política aprendida ───────────────────────
+with t_pol:
     st.subheader("Posterior por braço")
-    st.caption(
-        "Conversão estimada de cada braço `canal|dia` e quantas vezes o replay o "
-        "selecionou. Braços com poucas seleções têm estimativa menos confiável."
-    )
+    c1, c2 = st.columns([1, 1])
+    pol = c1.selectbox("Política", available_policies(B),
+                       format_func=lambda p: POL_PT.get(p, p))
+    seg = c2.selectbox("Segmento", B["segments"])
 
+    snap = B["policies"][pol]["segments"][seg]
     arms = pd.DataFrame({
-        "braço": policy["arm_names"],
-        "conversão": policy["estimated_means"],
-        "seleções": policy["counts"],
-        "conversões": policy["rewards"],
+        "braço": snap["arm_names"],
+        "conversão": snap["estimated_means"],
+        "seleções": snap["counts"],
     })
     arms["canal"] = arms["braço"].str.split("|").str[0].map(CANAL_PT)
     arms["rótulo"] = arms["conversão"].map(lambda v: f"{v:.1%}")
-    arms["conversões"] = arms["conversões"].astype(int)
     arms = arms.sort_values("conversão", ascending=False)
-
-    # Folga à direita para os rótulos diretos não estourarem o eixo.
-    limite_x = float(max(arms["conversão"])) * 1.18
-    # `sort="-x"` não se propaga em gráfico de camadas: fixa a ordem explícita.
     ordem = arms["braço"].tolist()
+    limite = float(arms["conversão"].max()) * 1.18 or 1.0
 
-    base_chart = alt.Chart(arms).encode(
+    eixo = alt.Chart(arms).encode(
         y=alt.Y("braço:N", sort=ordem, title=None,
-                axis=alt.Axis(labelColor=TINTA_SEC, domainColor=GRADE, ticks=False,
-                              labelOverlap=False, labelFontSize=12)),
+                axis=alt.Axis(labelColor=TINTA_SEC, domainColor=GRADE,
+                              ticks=False, labelOverlap=False)),
     )
-    barras = base_chart.mark_bar(cornerRadiusEnd=4, height=16).encode(
+    barras = eixo.mark_bar(cornerRadiusEnd=4, height=16).encode(
         x=alt.X("conversão:Q", title="conversão estimada",
-                scale=alt.Scale(domain=[0, limite_x], nice=False),
+                scale=alt.Scale(domain=[0, limite], nice=False),
                 axis=alt.Axis(format="%", grid=True, gridColor=GRADE,
                               labelColor=TINTA_SEC, domain=False, tickCount=5)),
         color=alt.Color("canal:N",
@@ -197,69 +195,83 @@ with aba_politica:
                                         range=[AZUL, LARANJA]),
                         legend=alt.Legend(title="canal", orient="top",
                                           labelColor=TINTA_SEC, titleColor=TINTA_SEC)),
-        tooltip=[alt.Tooltip("braço:N"), alt.Tooltip("canal:N"),
-                 alt.Tooltip("conversão:Q", format=".2%"),
-                 alt.Tooltip("seleções:Q"), alt.Tooltip("conversões:Q")],
+        tooltip=[alt.Tooltip("braço:N"), alt.Tooltip("conversão:Q", format=".2%"),
+                 alt.Tooltip("seleções:Q")],
     )
-    rotulos = base_chart.mark_text(align="left", dx=6, color=TINTA_SEC).encode(
-        x=alt.X("conversão:Q"), text="rótulo:N"
-    )
+    rotulos = eixo.mark_text(align="left", dx=6, color=TINTA_SEC).encode(
+        x="conversão:Q", text="rótulo:N")
     st.altair_chart((barras + rotulos).properties(height=36 * len(arms))
                     .configure_view(strokeWidth=0), use_container_width=True)
 
-    st.dataframe(
-        arms[["braço", "canal", "conversão", "seleções", "conversões"]]
-        .style.format({"conversão": "{:.2%}", "seleções": "{:d}", "conversões": "{:d}"}),
-        use_container_width=True, hide_index=True,
-    )
-
-    prior = policy.get("prior", {})
     st.caption(
-        f"Prior Beta({prior.get('alpha0', 1):.0f},{prior.get('beta0', 1):.0f}) "
-        f"· {policy['params']['n_events']:,} eventos · "
-        f"avaliação: {policy['params']['eval_method']}".replace(",", ".")
+        f"Prior hierárquico: o posterior deste segmento parte do posterior **global**, "
+        f"não de Beta(1,1). Segmentos rasos decidem como a política global; só os que "
+        f"acumulam evidência própria se afastam dela."
     )
 
+    st.markdown("**Volume por segmento**")
+    st.dataframe(pd.DataFrame(B["segment_profile"]).head(30)
+                 .style.format({"conversao": "{:.2%}"}),
+                 use_container_width=True, hide_index=True)
 
-# ─────────────────────────── Comparação ───────────────────────────
-with aba_comp:
+# ─────────────────────── Desempenho ───────────────────────
+with t_perf:
     st.subheader("Baseline vs. políticas adaptativas")
     st.caption(
-        "Conversão média por offline replay (Li et al., 2011): a política só observa "
-        "a recompensa quando escolhe o braço registrado no log — estimativa não-viesada, "
-        "sem dados sintéticos."
+        "Conversão média por offline replay (Li et al., 2011) sobre o log real da base "
+        "Kaggle, em 5 seeds. A política só observa a recompensa quando escolhe o braço "
+        "registrado no log."
     )
 
-    metrics = policy.get("metrics", {})
-    comp = pd.DataFrame({
-        "política": [POLITICA_PT.get(k, k) for k in metrics],
-        "conversão": list(metrics.values()),
-    })
-    comp["rótulo"] = comp["conversão"].map(lambda v: f"{v:.2%}")
+    mf = B["metrics_full"]
+    perf = pd.DataFrame([
+        {"política": POL_PT.get(k, k), "conversão": v["conversion_rate"],
+         "desvio": v["conversion_rate_std"], "eventos": v["matched_events"]}
+        for k, v in mf.items()
+    ]).sort_values("conversão", ascending=False)
+    perf["lo"] = perf["conversão"] - perf["desvio"]
+    perf["hi"] = perf["conversão"] + perf["desvio"]
+    perf["rótulo"] = perf["conversão"].map(lambda v: f"{v:.2%}")
 
-    eixo = alt.Chart(comp).encode(
+    base_eixo = alt.Chart(perf).encode(
         x=alt.X("política:N", sort="-y", title=None,
                 axis=alt.Axis(labelAngle=0, labelColor=TINTA_SEC,
-                              domainColor=GRADE, ticks=False)),
-    )
-    col = eixo.mark_bar(cornerRadiusEnd=4, size=52, color=AZUL).encode(
+                              domainColor=GRADE, ticks=False)))
+    col = base_eixo.mark_bar(cornerRadiusEnd=4, size=54, color=AZUL).encode(
         y=alt.Y("conversão:Q", title="conversão média",
                 axis=alt.Axis(format="%", grid=True, gridColor=GRADE,
                               labelColor=TINTA_SEC, domain=False, tickCount=5)),
-        tooltip=[alt.Tooltip("política:N"), alt.Tooltip("conversão:Q", format=".2%")],
-    )
-    txt = eixo.mark_text(dy=-8, color=TINTA_SEC).encode(
-        y=alt.Y("conversão:Q"), text="rótulo:N"
-    )
-    st.altair_chart((col + txt).properties(height=300)
+        tooltip=[alt.Tooltip("política:N"), alt.Tooltip("conversão:Q", format=".2%"),
+                 alt.Tooltip("desvio:Q", format=".2%"), alt.Tooltip("eventos:Q")])
+    # Barra de erro: desvio entre seeds — o replay é estocástico.
+    erro = base_eixo.mark_rule(strokeWidth=1.5, color=TINTA_SEC).encode(
+        y="lo:Q", y2="hi:Q")
+    txt = base_eixo.mark_text(dy=-10, color=TINTA_SEC).encode(
+        y="hi:Q", text="rótulo:N")
+    st.altair_chart((col + erro + txt).properties(height=320)
                     .configure_view(strokeWidth=0), use_container_width=True)
 
-    if {"thompson_sampling", "baseline"} <= metrics.keys():
-        ts, bl = metrics["thompson_sampling"], metrics["baseline"]
-        st.metric("Uplift Thompson vs. Baseline", f"{(ts - bl) / bl:+.1%}",
-                  delta=f"{ts - bl:+.2%} em pontos de conversão")
-        st.caption(
-            f"A regra fixa legada (`{policy['params']['baseline_fixed_arm']}`) converte "
-            f"{bl:.2%}; o Thompson Sampling concentra tráfego nos braços de maior "
-            f"conversão e chega a {ts:.2%}."
+    c1, c2 = st.columns(2)
+    c1.metric("Uplift Thompson vs. regra fixa",
+              f"{B['uplift_ts_vs_baseline_rel']:+.1%}",
+              delta=f"{B['uplift_ts_vs_baseline']:+.2%} em pontos de conversão")
+    c2.metric("Eventos avaliados", f"{B['params']['n_events']:,}".replace(",", "."))
+
+    st.caption(
+        f"Barras verticais = desvio entre as {B['params']['n_seeds']} seeds. "
+        f"Baseline = regra fixa legada (`{B['baseline']['fixed_arm']}`), o contrafactual "
+        "do que a instituição fazia antes da personalização."
+    )
+
+    with st.expander("Limitações da avaliação — leia antes de citar o número"):
+        st.markdown(
+            "- O log da base Kaggle é **observacional**, não randomizado: os braços "
+            "aparecem com frequências desiguais (`cellular` ~13%, `telephone` ~7% cada). "
+            "O estimador de replay pressupõe log aleatório, então o efeito do braço está "
+            "parcialmente confundido com o perfil de quem o recebeu.\n"
+            "- O uplift medido é uma estimativa **offline**; confirmação exigiria teste "
+            "online com alocação aleatória.\n"
+            "- A base reflete campanhas de um banco português entre 2008 e 2013 — as "
+            "taxas absolutas não se transferem para outro mercado. O que se demonstra "
+            "é o **método**."
         )

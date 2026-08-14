@@ -2,104 +2,228 @@
 
 **Datathon 7MLET · Pós Tech FIAP · Fase 5**
 
-Uma instituição financeira digital precisa decidir, para cada cliente elegível, **como e quando abordá-lo** (canal de contato × dia da semana). Regras fixas e testes A/B longos desperdiçam tráfego e demoram a reagir a mudanças de contexto. O NudgeFinance resolve isso com **Multi-Armed Bandits**: identifica comportamentos distintos, equilibra exploração e explotação e aprende com as respostas reais observadas — sem congelar a decisão em regras estáticas.
+Uma instituição financeira digital precisa decidir, para cada cliente elegível, **como e quando abordá-lo**. Regras fixas tratam todo mundo igual e envelhecem; testes A/B longos desperdiçam tráfego na variante pior enquanto esperam significância. O NudgeFinance resolve com **Multi-Armed Bandit segmentado**: aloca tráfego proporcionalmente à evidência acumulada, mantém exploração para reagir a mudanças e personaliza a decisão por perfil de cliente.
 
-> **Posicionamento responsável:** a plataforma é apoio à decisão de *comunicação*. Não recomenda comprar/vender/manter produtos financeiros; decisões sensíveis permanecem com humano no loop.
+> **Posicionamento responsável:** a plataforma é apoio à decisão de *comunicação*. Não recomenda comprar, vender ou manter produtos financeiros; decisões sensíveis permanecem com humano no loop.
+
+**No ar:**
+| | URL |
+|---|---|
+| Plataforma de experimentação | https://nudgefinance-app.onrender.com |
+| API de decisão | https://nudgefinance-api.onrender.com/docs |
 
 ---
 
-## Base de dados (Etapa 1)
-
-**Kaggle:** [Bank Marketing — henriqueyamahata](https://www.kaggle.com/datasets/henriqueyamahata/bank-marketing) · Licença CC BY 4.0
-
-- Arquivo utilizado: `bank-additional-full.csv` (41.188 registros, campanhas de telemarketing de um banco português; target `y` = assinatura de depósito a prazo).
-- **Coluna `duration` descartada** por vazamento temporal: a duração da ligação só é conhecida após o contato.
-- **Minimização (LGPD):** nenhum identificador, renda, gênero ou raça é utilizado; base legal = legítimo interesse para otimização de comunicação, finalidade e retenção restritas ao experimento.
-
-Baixe o CSV do Kaggle e salve em `data/bank-additional-full.csv`. Sem ele, o pipeline usa automaticamente `data/sample_bank_marketing.csv` — uma amostra sintética de demonstração (apenas para smoke-test, não para conclusões).
-
-## Formulação (Etapa 2)
-
-| Elemento | Definição |
-|---|---|
-| **Braços (10)** | canal (`cellular`, `telephone`) × dia (`mon`–`fri`) — variáveis acionáveis registradas no log |
-| **Recompensa** | `y` (yes/no) → conversão real {1, 0}, direto da base Kaggle |
-| **Avaliação** | *Offline replay* (Li et al., 2011): a política só observa a recompensa quando escolhe o braço registrado no log — estimativa não-viesada, **sem dados sintéticos** |
-
-## Algoritmos e resultados (Etapa 3)
-
-| Política | Papel | Conversão média (5 seeds) |
-|---|---|---|
-| **Baseline determinístico** | Regra fixa legada: sempre `telephone\|mon` | ~5,4% |
-| Epsilon-Greedy (ε=0,1) | Exploração permanente de 10% do tráfego | ~14,2% |
-| UCB1 (c=1,0) | Otimismo diante da incerteza | ~11,5% |
-| **Thompson Sampling** | Exploração bayesiana, posterior **Beta-Bernoulli** com prior uniforme Beta(1,1) documentado | ~13,7% |
-
-**Uplift Thompson vs Baseline: superior a +150% relativo.** A curva de aprendizado no notebook mostra o TS concentrando tráfego nos braços `cellular|*` de maior conversão, com exploração decrescente conforme o posterior concentra — enquanto o ε-greedy mantém exploração fixa (trade-off analisado no notebook). *(Valores da amostra de demonstração; com a base Kaggle completa o padrão se mantém: `telephone` converte ~5% vs ~15% dos melhores braços `cellular`.)*
-
-## Golden Set — 5 casos de teste (Etapa 4)
-
-O notebook gera a tabela com 5 perfis (jovem digital, profissional com `poutcome=success`, aposentado, cliente fatigado com 8 contatos, gestora) e a recomendação de cada um, com justificativa. Destaque: o **cliente fatigado aciona o guardrail** e fica restrito ao canal menos intrusivo — personalização responsável verificável.
-
-## Como executar (Etapa 0 / Etapa 5)
-
-```bash
-git clone <este-repo> && cd <este-repo>
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-# (opcional, recomendado) coloque bank-additional-full.csv em data/
-
-# Etapas 3 + 7: comparação de políticas + registro no MLflow
-python -m src.train
-mlflow ui        # http://127.0.0.1:5000
-
-# Notebook (Etapas 1–4): notebooks/01_eda_baseline_bandit.ipynb
-jupyter notebook notebooks/01_eda_baseline_bandit.ipynb
-
-# Etapa 5: API de decisão
-uvicorn api.main:app --reload
-curl -X POST http://127.0.0.1:8000/recommend \
-  -H 'Content-Type: application/json' \
-  -d '{"age": 34, "job": "technician", "poutcome": "success", "campaign": 2}'
-```
-
-Endpoints: `POST /recommend` (recomendação + reason codes), `GET /policy/summary` (auditoria da política), `GET /health`.
-
-## Arquitetura-alvo em nuvem — AWS (Etapa 6)
-
-Em produção, o serviço de decisão (FastAPI) rodaria em um contêiner no **Amazon ECS Fargate** atrás de um **Application Load Balancer**, com a imagem versionada no **ECR**. Os eventos de impressão e as conversões (recompensas atrasadas) chegariam via **Amazon Kinesis** e seriam persistidos no **S3** (data lake, com versionamento de dados) e em uma tabela **DynamoDB** que mantém o posterior Beta de cada braço — permitindo atualização online da política com latência baixa e leitura consistente pela API.
-
-O ciclo de MLOps usaria **MLflow em uma instância EC2 pequena (backend S3/RDS)** para tracking de parâmetros e métricas de cada retreino, **CloudWatch** para observabilidade (taxa de conversão por braço, percentual de exploração, alarmes de drift na recompensa) e **IAM + KMS** para controle de acesso e criptografia, atendendo aos requisitos de governança e LGPD. O retreino/replay periódico seria orquestrado por um job agendado no **AWS Step Functions**.
-
-## Ciclo de vida MLOps (Etapa 7)
-
-`src/train.py` registra no **MLflow local** (`./mlruns`): parâmetros (nº de braços, priors do TS, ε, constante do UCB, regra do baseline, método de avaliação, dataset) e métricas (conversão média ± desvio por política em 5 seeds, uplift TS vs baseline). A última célula do notebook lista as runs registradas.
-
-## Estrutura do repositório
+## Etapa 0 — Organização
 
 ```
 ├── README.md                  # documentação consolidada (este arquivo)
-├── requirements.txt
-├── data/                      # bank-additional-full.csv (Kaggle) + amostra de demo
-├── notebooks/
-│   └── 01_eda_baseline_bandit.ipynb   # Etapas 1–4 (+ verificação MLflow)
+├── pyproject.toml             # dependências (+ extra [app] para a interface)
+├── requirements.txt           # alternativa ao pyproject
+├── data/
+│   ├── bank-additional-full.csv    # base Kaggle (CC BY 4.0, versionada)
+│   ├── sample_bank_marketing.csv   # amostra sintética p/ smoke-test offline
+│   └── kaggle/README.md            # rastreabilidade e dicionário de variáveis
 ├── src/
 │   ├── prepare_data.py        # carga, limpeza, braços, reward
-│   ├── bandits.py             # Baseline, ε-Greedy, UCB1, Thompson Sampling, replay
-│   └── train.py               # comparação multi-seed + MLflow + export da política
-├── api/
-│   └── main.py                # Etapa 5: FastAPI com guardrails e reason codes
-└── models/
-    └── policy.json            # posterior TS treinado (consumido pela API)
+│   ├── segments.py            # segmentação por features reais + fallback
+│   ├── bandits.py             # baseline, ε-greedy, UCB1, TS, replay
+│   ├── decision.py            # núcleo de decisão (API e interface partilham)
+│   └── train.py               # treino multi-seed + MLflow + export
+├── api/main.py                # Etapa 5: FastAPI
+├── app/streamlit_app.py       # plataforma de experimentação
+├── models/policies.json       # posteriors por segmento × política
+├── notebooks/                 # Etapa 1: EDA
+├── tests/                     # incluindo o Golden Set executável
+└── render.yaml                # deploy dos dois serviços
 ```
 
-## Apresentação (Etapa 8)
+### Executar localmente
 
-Roteiro do vídeo pitch (≤5 min): 1️⃣ problema de negócio e por que regras fixas falham (1 min) → 2️⃣ formulação MAB e replay sobre dados reais (1 min) → 3️⃣ `python -m src.train` ao vivo mostrando o adaptativo superando o baseline + MLflow UI (1,5 min) → 4️⃣ demo da API com um caso do Golden Set, incluindo o guardrail de fadiga (1,5 min).
+```bash
+git clone https://github.com/anibalssilva/techchagellenge-fase5-datathon-plat_experimentacao.git
+cd techchagellenge-fase5-datathon-plat_experimentacao
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[app]"
+
+python -m src.train                       # Etapas 3 e 7
+pytest tests/ -v                          # inclui o Golden Set
+uvicorn api.main:app --reload             # Etapa 5 — http://127.0.0.1:8000/docs
+streamlit run app/streamlit_app.py        # plataforma
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # tracking
+```
+
+---
+
+## Etapa 1 — Base Kaggle e EDA
+
+**Base:** [Bank Marketing — henriqueyamahata](https://www.kaggle.com/datasets/henriqueyamahata/bank-marketing) · Licença CC BY 4.0 · Origem: UCI ML Repository ([Moro et al., 2014](https://doi.org/10.1016/j.dss.2014.03.001))
+
+- Arquivo: `bank-additional-full.csv` — **41.188 registros** de campanhas de telemarketing de um banco português (2008–2013). Target `y` = assinatura de depósito a prazo.
+- **`duration` descartada** por vazamento temporal: a duração da ligação só é conhecida *depois* do contato, então não pode alimentar a decisão. O próprio dataset alerta para isso.
+- **Minimização (LGPD):** nenhum identificador, renda, patrimônio, gênero ou raça é utilizado. Base legal = legítimo interesse para otimização de comunicação; finalidade e retenção restritas ao experimento acadêmico.
+
+EDA em [`notebooks/01_eda_baseline_bandit.ipynb`](notebooks/01_eda_baseline_bandit.ipynb). Dicionário completo de variáveis em [`data/kaggle/README.md`](data/kaggle/README.md).
+
+Sem o CSV, o pipeline cai automaticamente em `data/sample_bank_marketing.csv` — amostra sintética **apenas para smoke-test**, sinalizada na saída do treino como `Fonte: sample`. Nenhum número deste README vem dela.
+
+---
+
+## Etapa 2 — Preparação
+
+A base já traz conversão observada, então é usada diretamente — sem geração de dados sintéticos.
+
+| Elemento | Definição |
+|---|---|
+| **Braços (10)** | canal (`cellular`, `telephone`) × dia (`mon`–`fri`) — variáveis acionáveis pela instituição e registradas no log |
+| **Recompensa** | `y` (yes/no) → {1, 0}, direto da base |
+| **Contexto** | segmento = faixa etária × `poutcome` × nível de fadiga (`campaign`) |
+| **Avaliação** | *offline replay* (Li et al., 2011): a política só observa a recompensa quando escolhe o braço registrado no log |
+
+### Como o contexto entra na decisão
+
+Um bandit não-contextual aprende **um único ranking global** e devolve o mesmo braço para todo cliente. Aqui cada segmento mantém posterior próprio, então perfis distintos recebem abordagens distintas.
+
+As três dimensões vêm de colunas reais:
+
+- **faixa etária** — a relação com conversão é fortemente não-linear nesta base: os extremos (jovens e 60+) respondem acima da faixa central;
+- **`poutcome`** — o preditor isolado mais forte do log;
+- **fadiga** (de `campaign`) — a conversão cai monotonicamente de **13,0%** no primeiro contato para **4,3%** no oitavo.
+
+Isso produz **24 segmentos** com volume suficiente para posterior próprio. Segmentos rasos colapsam no pai (`poutcome` isolado) e, em último caso, no global — nenhuma decisão se apoia em três observações.
+
+### Shrinkage hierárquico — por que o prior não é Beta(1,1)
+
+Segmentar dilui o log: 24 segmentos × 10 braços = 240 células para ~4.100 eventos casados. Com prior uniforme, o posterior vira ruído e o modelo escolhe mal. Medimos:
+
+| | conversão |
+|---|---|
+| TS **não**-segmentado | 0,1475 ± 0,0088 |
+| TS segmentado, prior Beta(1,1) | **0,1163** ± 0,0041 ← segmentar *piorou* |
+| TS segmentado, prior hierárquico | **0,1524** ± 0,0036 ← segmentar passou a ajudar |
+
+A correção: o prior de cada segmento passa a ser o **posterior global**, com força κ = 40 pseudo-observações por braço. Um segmento sem dados decide exatamente como a política global; só quem acumula evidência própria se afasta dela. Foi o que fez a segmentação superar o modelo global em vez de degradá-lo.
+
+---
+
+## Etapa 3 — Baseline e estratégia algorítmica
+
+**Baseline:** a **regra fixa legada** — abordar todo mundo por `telephone|mon`, sem personalização. É o contrafactual honesto do que a instituição fazia antes.
+
+> Um baseline guloso sobre a média empírica (que já observou o log inteiro) seria adversário artificialmente duro: em ambiente estacionário, explotação pura é ótima e a exploração aparece só como custo. Isso mediria o preço da exploração, não o ganho da personalização — que é a pergunta de negócio.
+
+Resultados por offline replay, **5 seeds**, sobre os 41.188 registros reais:
+
+| Política | Papel | Conversão média | vs. regra fixa |
+|---|---|---|---|
+| **Thompson Sampling** | Exploração bayesiana, posterior Beta-Bernoulli | **0,1524 ± 0,0036** | **+226,3%** |
+| Epsilon-Greedy (ε=0,1) | Exploração fixa de 10% do tráfego | 0,1290 ± 0,0025 | +176,2% |
+| UCB1 (c=1,0) | Otimismo diante da incerteza | 0,0926 ± 0,0040 | +98,3% |
+| Baseline | Regra fixa `telephone\|mon` | 0,0467 ± 0,0000 | — |
+
+**O Thompson Sampling supera a regra fixa em +226,3% relativo** (+10,57 pontos percentuais de conversão).
+
+O TS lidera porque sua exploração *decai sozinha* conforme o posterior concentra, enquanto o ε-greedy mantém 10% de exploração aleatória para sempre — mesmo quando já tem certeza. O UCB1 fica atrás por ser sensível à escala da recompensa em taxas baixas.
+
+### Limitações da avaliação
+
+- O log da base é **observacional, não randomizado**: os braços aparecem com frequências desiguais (`cellular` ~11–14% cada, `telephone` ~7%). O estimador de replay pressupõe log aleatório, então o efeito do braço está **parcialmente confundido** com o perfil de quem o recebeu. O uplift é uma estimativa offline; confirmação exigiria teste online com alocação aleatória.
+- O replay descarta eventos sem coincidência de braço (~1/10 do log é aproveitado por política) — é o preço de uma avaliação honesta sem simulador.
+- A base reflete um banco português entre 2008 e 2013; taxas absolutas não se transferem a outro mercado. O que se demonstra é o **método**.
+
+---
+
+## Etapa 4 — Golden Set (5 casos)
+
+Implementado como **teste executável** em [`tests/test_golden_set.py`](tests/test_golden_set.py), não apenas como tabela: se uma mudança de modelo quebrar uma expectativa documentada, o CI acusa.
+
+| # | Perfil | Segmento | Recomendação | Faz sentido? |
+|---|---|---|---|---|
+| 1 | Jovem digital, 26a, sem histórico | `<=30\|nonexistent\|baixa` | celular · terça | Faixa jovem responde melhor ao canal móvel; sem fadiga, aborda-se normalmente |
+| 2 | Profissional 34a, `poutcome=success` | `31-45\|success\|baixa` | celular · quinta | Sucesso anterior é o preditor mais forte da base — propensão elevada |
+| 3 | Aposentado 71a, primeiro ciclo | `60+\|nonexistent\|baixa` | celular · terça | Faixa 60+ converte acima da média; segmento próprio |
+| 4 | **Cliente fatigado, 45a, 9 contatos** | `failure` | **suprimir contato** | **Guardrail: acima do limiar, conversão esperada cai abaixo de metade da taxa global** |
+| 5 | Gestora 52a, sucesso anterior | `success` | celular · terça | Fadiga moderada, ainda abaixo do limiar de supressão |
+
+### Guardrail de fadiga — limiar derivado dos dados
+
+O limiar **não é arbitrado**. A conversão cai monotonicamente com o número de contatos, e no **8º contato** passa a ser inferior a metade da taxa global (11,3%):
+
+```
+1 contato  → 13,04%      5 contatos →  7,50%
+2 contatos → 11,46%      6 contatos →  7,66%
+3 contatos → 10,75%      7 contatos →  6,04%
+4 contatos →  9,39%      8 contatos →  4,25%  ← limiar
+```
+
+E o guardrail **suprime o contato**, em vez de trocar de canal. Trocar seria inócuo: o celular domina o ranking em todos os segmentos, então mascarar o telefone nunca mudaria a escolha — o reason code apareceria sem que nada mudasse. Suprimir é a ação que corresponde ao que "fadiga" significa. Há teste de regressão para isso (`test_guardrail_tem_efeito_real`).
+
+---
+
+## Etapa 5 — Serviço e interface demonstráveis
+
+### API (FastAPI)
+
+```bash
+curl -X POST https://nudgefinance-api.onrender.com/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"age": 34, "poutcome": "success", "campaign": 2}'
+```
+
+| Endpoint | O que faz |
+|---|---|
+| `POST /recommend` | Recomendação + reason codes, sob uma política escolhida |
+| `POST /compare` | Decisão de **todas** as políticas para o mesmo cliente |
+| `GET /policy/summary` | Auditoria: métricas, parâmetros e posterior por segmento |
+| `GET /segments` | Catálogo de segmentos com volume e conversão |
+| `GET /health` | Liveness |
+
+Toda resposta carrega `reason_codes` — o segmento usado, o posterior que decidiu e os guardrails aplicados —, de modo que nenhuma recomendação é uma caixa-preta.
+
+### Plataforma de experimentação (Streamlit)
+
+Três abas: **Decisão e comparação** (perfil + o que cada política decidiria, lado a lado), **Política aprendida** (posterior por braço em cada segmento) e **Desempenho** (comparação com barras de erro entre seeds).
+
+O comparativo é o centro do produto: em **92% dos segmentos** as três políticas adaptativas divergem, o que torna o trade-off exploração × explotação observável em vez de abstrato.
+
+---
+
+## Etapa 6 — Arquitetura-alvo em nuvem (AWS)
+
+Em produção, o serviço de decisão (FastAPI) rodaria em contêiner no **ECS Fargate** atrás de um **Application Load Balancer**, com a imagem versionada no **ECR**. Eventos de impressão e conversões (recompensas atrasadas) chegariam por **Kinesis** e seriam persistidos no **S3** (data lake versionado) e em uma tabela **DynamoDB** que mantém o posterior Beta de cada braço por segmento — permitindo atualização online com baixa latência e leitura consistente pela API. Esse ponto é crítico: o posterior é **estado mutável compartilhado**, e mantê-lo em memória com múltiplas réplicas produziria políticas divergentes por instância, corrompendo o experimento silenciosamente.
+
+O ciclo de MLOps usaria **MLflow em uma instância EC2 pequena** (backend RDS, artefatos em S3) para tracking de cada retreino, **CloudWatch** para observabilidade (conversão por braço, percentual de exploração, alarmes de drift na recompensa e de braço com exposição zero) e **IAM + KMS** para controle de acesso e criptografia. O retreino periódico seria orquestrado por **Step Functions**.
+
+---
+
+## Etapa 7 — Ciclo de vida MLOps
+
+`src/train.py` registra no **MLflow** (backend `sqlite:///mlflow.db`):
+
+- **Parâmetros:** nº de braços e segmentos, priors do TS, força do shrinkage (κ), ε do greedy, constante do UCB, regra do baseline, método de avaliação, dataset e origem, volume mínimo por segmento, coluna descartada por vazamento.
+- **Métricas:** conversão média e desvio por política, eventos casados, uplift absoluto e relativo do TS sobre a regra fixa.
+- **Artefato:** o `policies.json` de cada execução.
+
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+> A partir do MLflow 3.x o backend de arquivos (`./mlruns`) entrou em modo de manutenção e recusa escrita — daí o uso de sqlite. O registro é *best-effort*: uma falha de tracking não derruba o treino, porque a política é o entregável e o tracking é observabilidade.
+
+**Deploy:** o build em nuvem **não retreina**. O `models/policies.json` é versionado e treinado offline — separação padrão entre treino batch e serving, que também evita esgotar o tempo de build da instância gratuita.
+
+---
+
+## Etapa 8 — Apresentação
+
+Roteiro do pitch (≤5 min): 1️⃣ o problema e por que regra fixa falha (1 min) → 2️⃣ formulação MAB, segmentação e replay sobre dados reais (1 min) → 3️⃣ `python -m src.train` ao vivo, mostrando o adaptativo superando o baseline, e o MLflow (1,5 min) → 4️⃣ demo da plataforma: trocar o perfil e ver a decisão mudar, o comparativo entre políticas e o guardrail suprimindo o contato do cliente fatigado (1,5 min).
+
+---
 
 ## Limitações conhecidas
 
-- O replay descarta eventos sem coincidência de braço (~1/10 do log é aproveitado por política); é o preço de uma avaliação honesta sem simulador.
-- Os braços atuais não usam contexto do cliente na *escolha* (bandit não-contextual); o guardrail de fadiga é a primeira camada contextual. Evolução natural: LinUCB/TS contextual com `age_band`, `job` e `poutcome`.
-- A base reflete campanhas de 2008–2013 de um banco português; taxas absolutas não se transferem a outro mercado — o que se demonstra é o *método*.
+- **Log observacional.** A avaliação offline não substitui teste online; o efeito do braço está parcialmente confundido com o perfil de quem o recebeu.
+- **Segmentação, não bandit contextual.** Os segmentos são discretos. A evolução natural é LinUCB ou TS contextual sobre features contínuas, viável quando houver volume que a segmentação discreta comece a fragmentar demais.
+- **Recompensa imediata.** A base traz o desfecho da campanha, sem janela de atribuição. Em produção, recompensa atrasada exige reconciliação antes de atualizar o posterior, sob pena de enviesar contra braços de efeito lento.
+- **Sem sinais comportamentais de aplicativo.** A visão de produto (inferir ansiedade, aversão à perda, impulsividade a partir de telemetria) exige eventos que esta base não contém — aberturas por hora, venda iniciada e não concluída, desvio de volume. A segmentação atual é um **proxy honesto** construído sobre colunas reais, e a distância entre proxy e visão está declarada aqui em vez de disfarçada com dados sintéticos.
+- **Fronteira ética.** Uma plataforma que aprende a influenciar decisão financeira é, tecnicamente, indistinguível de uma que aprende a *explorar* o usuário. O que separa as duas é a **escolha da recompensa**: aqui ela é engajamento com a comunicação, nunca conversão em produto sob estado emocional inferido. Em produção, a taxa de opt-out deve funcionar como **métrica de veto**, não como KPI a otimizar.

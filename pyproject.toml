@@ -55,18 +55,15 @@ dev = [
 ]
 
 [project.scripts]
-nudge-simulate = "simulator.generate_data:main"
-nudge-eval = "bandit.evaluation.offline_eval:main"
-nudge-api = "api.main:start"
+nudge-train = "src.train:run"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["api*", "ml*", "bandit*", "simulator*"]
+include = ["api*", "src*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-asyncio_mode = "auto"
-addopts = "-v --tb=short --cov=. --cov-report=term-missing"
+addopts = "-v --tb=short"
 
 [tool.ruff]
 line-length = 100
