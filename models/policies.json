@@ -222,6 +222,19 @@
       "conversao": 0.3629
     }
   ],
+  "global_arm_rates": [
+    0.108974,
+    0.166199,
+    0.136161,
+    0.167617,
+    0.123288,
+    0.025,
+    0.085714,
+    0.001,
+    0.02381,
+    0.039216
+  ],
+  "kappa_prior": 40.0,
   "policies": {
     "thompson_sampling": {
       "policy": "ThompsonSampling",

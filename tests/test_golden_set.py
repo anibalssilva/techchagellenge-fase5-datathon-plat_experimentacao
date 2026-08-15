@@ -172,3 +172,44 @@ def test_guardrail_vale_para_as_duas_familias(bundle):
         r = recommend(bundle, age=45, poutcome="failure",
                       campaign=FATIGUE_SUPPRESS_THRESHOLD + 1, policy=pol)
         assert r["action"] == "suppress", f"[{pol}] guardrail não aplicado"
+
+
+def test_nenhuma_estimativa_implausivel_em_celula_rasa(bundle):
+    """Regressão: a estimativa servida nunca pode vir da média empírica crua.
+
+    No segmento `success` o UCB1 chega a ter 1 seleção em alguns braços; sem
+    shrinkage, um único acerto produzia 100% de conversão estimada — número
+    indefensável de exibir, e que fazia o argmax escolher o braço sortudo.
+    Toda política é servida sob a mesma forma empírico-bayesiana.
+    """
+    from src.decision import _score, is_contextual
+
+    limite = 0.90  # nenhum braço da base real chega perto disso
+    for pol in bundle["policies"]:
+        for seg, snap in bundle["policies"][pol]["segments"].items():
+            s = _score(snap, bundle)
+            assert s.max() <= limite, (
+                f"[{pol}/{seg}] estimativa implausível {s.max():.1%} — "
+                f"seleções={snap['counts'][int(s.argmax())]}"
+            )
+            assert s.min() > 0.0, (
+                f"[{pol}/{seg}] estimativa zerada: célula sem dados deve cair "
+                "na taxa global, não em 0%"
+            )
+
+
+def test_celula_sem_dados_devolve_a_taxa_global(bundle):
+    """Um braço nunca selecionado num segmento precisa herdar a taxa global
+    daquele braço — é o comportamento do prior."""
+    import numpy as np
+    from src.decision import _score
+
+    p_global = np.asarray(bundle["global_arm_rates"], dtype=float)
+    for pol in ("epsilon_greedy", "ucb1"):
+        for seg, snap in bundle["policies"][pol]["segments"].items():
+            s = _score(snap, bundle)
+            zerados = [i for i, c in enumerate(snap["counts"]) if c == 0]
+            for i in zerados:
+                assert abs(s[i] - p_global[i]) < 1e-9, (
+                    f"[{pol}/{seg}] braço {i} sem seleções não caiu na taxa global"
+                )

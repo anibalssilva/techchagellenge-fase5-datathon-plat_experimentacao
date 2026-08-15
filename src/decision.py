@@ -110,25 +110,42 @@ def _segment_snapshot(bundle: dict, policy: str, seg_key: str) -> tuple[str, dic
     return efetivo, segmentos[efetivo]
 
 
-def _score(snapshot: dict) -> np.ndarray:
+def _score(snapshot: dict, bundle: dict) -> np.ndarray:
     """Pontuação por braço no serving. Determinística e auditável.
 
-    Para o Thompson Sampling usa a **média do posterior**, alpha/(alpha+beta),
-    que incorpora o prior hierárquico. Usar a média empírica crua
-    (`estimated_means` = recompensas/seleções) descartaria justamente o
-    shrinkage aplicado no treino: em células rasas ela assume valores
-    implausíveis — chegamos a ver 70% de conversão estimada num segmento, com a
-    taxa global em 11% — e o serving decidiria por ruído amostral.
+    Sempre uma **média de posterior encolhida** para a taxa global do braço —
+    nunca a média empírica crua da célula. A distinção importa: no segmento
+    `success`, o UCB1 chega a ter 1 seleção em alguns braços, e a média crua
+    reportava 100% de conversão a partir de uma única observação. Além de ser
+    um número indefensável de exibir, o argmax passava a escolher o braço que
+    teve uma conversão de sorte.
 
-    Epsilon-Greedy e UCB1 não mantêm posterior; para eles a média empírica é o
-    critério que os próprios algoritmos usam ao selecionar, então é o valor
-    coerente a expor.
+    Para o Thompson o posterior já embute o prior hierárquico, então basta
+    alpha/(alpha+beta). Para Epsilon-Greedy e UCB1, que não mantêm posterior,
+    aplica-se a mesma forma empírico-bayesiana:
+
+        (conversões + κ·p_global) / (seleções + κ)
+
+    que é exatamente o posterior de Beta(κ·p + r, κ·(1−p) + n − r). Com isso
+    todas as políticas são servidas sob a mesma regra, e uma célula sem dados
+    devolve a taxa global em vez de 0% ou 100%.
+
+    A exploração de cada algoritmo (ε aleatório, bônus do UCB, amostragem do
+    posterior) é comportamento de *treino*; no serving expõe-se a melhor
+    estimativa determinística.
     """
     if "alphas" in snapshot and "betas" in snapshot:
         a = np.asarray(snapshot["alphas"], dtype=float)
         b = np.asarray(snapshot["betas"], dtype=float)
         return a / (a + b)
-    return np.asarray(snapshot["estimated_means"], dtype=float)
+
+    contagens = np.asarray(snapshot["counts"], dtype=float)
+    conversoes = np.asarray(snapshot["rewards"], dtype=float)
+    p = np.asarray(
+        bundle.get("global_arm_rates") or [0.0] * len(contagens), dtype=float
+    )
+    kappa = float(bundle.get("kappa_prior", 40.0))
+    return (conversoes + kappa * p) / (contagens + kappa)
 
 
 def _suprimir(policy: str, chave: str, campaign: int) -> dict:
@@ -195,7 +212,7 @@ def recommend(bundle: dict, *, age: int, poutcome: str = "nonexistent",
     else:
         reason_codes.append(f"SEGMENTO: {efetivo}")
 
-    scores = _score(snap)
+    scores = _score(snap, bundle)
     arm = int(np.argmax(scores))
     nome = snap["arm_names"][arm]
     canal, dia = nome.split("|")

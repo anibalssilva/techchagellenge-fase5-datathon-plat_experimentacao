@@ -199,6 +199,12 @@ def run(seed: int = SEED, n_seeds: int = N_SEEDS) -> dict:
         "uplift_ts_vs_baseline": round(uplift, 4),
         "uplift_ts_vs_baseline_rel": round(rel, 4),
         "segment_profile": describe_segments(df).to_dict("records"),
+        # Taxa global por braço + força do prior: usadas no serving para
+        # encolher a estimativa de QUALQUER política em células rasas.
+        # `_prior_global` devolve (κ·p, κ·(1−p)); aqui guardamos p.
+        "global_arm_rates": (_prior_global(df, n_arms, seed)[0] / KAPPA_PRIOR
+                             ).round(6).tolist(),
+        "kappa_prior": KAPPA_PRIOR,
         "policies": {n: sb.snapshot() for n, sb in ultimos.items()},
         "contextual_policies": {n: p.snapshot() for n, p in contextuais.items()},
         "feature_names": feature_names(),
