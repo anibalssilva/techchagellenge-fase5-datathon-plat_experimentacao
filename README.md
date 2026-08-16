@@ -11,6 +11,11 @@ Uma instituição financeira digital precisa decidir, para cada cliente elegíve
 |---|---|
 | Plataforma de experimentação | https://nudgefinance-app.onrender.com |
 | API de decisão | https://nudgefinance-api.onrender.com/docs |
+| **Demo no Colab** (nada para instalar) | [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anibalssilva/techchagellenge-fase5-datathon-plat_experimentacao/blob/main/notebooks/demo_colab.ipynb) |
+
+O notebook do Colab percorre as Etapas 1 a 7 de ponta a ponta — carrega a base real,
+mostra a comparação com o baseline, roda o Golden Set, demonstra o guardrail e chama
+a API em produção. Roda em cerca de 2 minutos, sem instalar nada localmente.
 
 ---
 
