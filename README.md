@@ -242,12 +242,6 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ---
 
-## Etapa 8 — Apresentação
-
-Roteiro do pitch (≤5 min): 1️⃣ o problema e por que regra fixa falha (1 min) → 2️⃣ formulação MAB, segmentação e replay sobre dados reais (1 min) → 3️⃣ `python -m src.train` ao vivo, mostrando o adaptativo superando o baseline, e o MLflow (1,5 min) → 4️⃣ demo da plataforma: trocar o perfil e ver a decisão mudar, o comparativo entre políticas e o guardrail suprimindo o contato do cliente fatigado (1,5 min).
-
----
-
 ## Limitações conhecidas
 
 - **Log observacional.** A avaliação offline não substitui teste online; o efeito do braço está parcialmente confundido com o perfil de quem o recebeu.
